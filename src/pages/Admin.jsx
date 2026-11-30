@@ -19,13 +19,15 @@ import {
   ShieldCheck,
   LogOut,
   Menu,
-  X
+  X,
+  Users
 } from 'lucide-react';
 import AdminSubastas from './admin/AdminSubastas';
 import AdminEventos from './admin/AdminEventos';
 import AdminGaleria from './admin/AdminGaleria';
 import AdminInicio from './admin/AdminInicio';
 import AdminReservas from './admin/AdminReservas';
+import AdminNosotros from './admin/AdminNosotros';
 import BrandLogo, { InsigniaWordmark } from '../components/BrandLogo';
 import {
   resetAllToDefaults,
@@ -466,6 +468,38 @@ export default function Admin() {
 
           <button
             onClick={() => {
+              setActiveTab('nosotros');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full p-3 rounded-xl text-left transition-all flex items-center gap-3.5 ${
+              activeTab === 'nosotros'
+                ? 'bg-[#5A5A50] text-white font-semibold shadow-lg shadow-black/40 ring-1 ring-white/20'
+                : 'text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent'
+            }`}
+          >
+            <div
+              className={`p-2 rounded-lg shrink-0 ${
+                activeTab === 'nosotros'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-white/5 text-zinc-400'
+              }`}
+            >
+              <Users size={18} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs uppercase tracking-wider font-semibold">Nosotros</div>
+              <div
+                className={`text-[11px] tracking-normal ${
+                  activeTab === 'nosotros' ? 'text-zinc-200' : 'text-zinc-500'
+                }`}
+              >
+                Misión, visión y fotos
+              </div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => {
               setActiveTab('backup');
               setMobileMenuOpen(false);
             }}
@@ -517,6 +551,7 @@ export default function Admin() {
           {activeTab === 'eventos' && <AdminEventos onNotify={notify} />}
           {activeTab === 'reservas' && <AdminReservas onNotify={notify} />}
           {activeTab === 'galeria' && <AdminGaleria onNotify={notify} />}
+          {activeTab === 'nosotros' && <AdminNosotros onNotify={notify} />}
 
           {activeTab === 'backup' && (
             <div className="max-w-3xl space-y-6">

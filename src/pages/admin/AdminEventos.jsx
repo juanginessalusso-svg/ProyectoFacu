@@ -207,8 +207,8 @@ export default function AdminEventos({ onNotify }) {
 
   const handleSave = (e) => {
     e.preventDefault();
-    if (!formData.title.trim() || !formData.date.trim()) {
-      alert('El título y la fecha del evento son obligatorios.');
+    if (!formData.title.trim()) {
+      alert('El título del evento es obligatorio.');
       return;
     }
 
@@ -573,11 +573,10 @@ export default function AdminEventos({ onNotify }) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--ivory-dim)] mb-1">
-                    Fecha del Evento *
+                    Fecha del Evento (opcional)
                   </label>
                   <input
                     type="text"
-                    required
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     placeholder="Ej: 6 de Diciembre de 2026"

@@ -9,7 +9,7 @@ import {
   Phone,
   Check,
 } from 'lucide-react';
-import { getDeadline, formatDeadlineText } from '../lib/storage';
+import { getDeadline, formatDeadlineText, getPreofertaGuide } from '../lib/storage';
 
 const BASE_STEPPER_STEPS = [
   {
@@ -69,23 +69,28 @@ const WHATSAPP_URL =
 export default function PreofertaStepper() {
   const [currentStep, setCurrentStep] = useState(0);
   const [deadlineText, setDeadlineText] = useState(() => formatDeadlineText(getDeadline()));
+  const [guide, setGuide] = useState(() => getPreofertaGuide());
 
   useEffect(() => {
     const handleDataChange = () => {
       setDeadlineText(formatDeadlineText(getDeadline()));
+      setGuide(getPreofertaGuide());
     };
     window.addEventListener('insignia-data-change', handleDataChange);
     return () => window.removeEventListener('insignia-data-change', handleDataChange);
   }, []);
 
-  const steps = BASE_STEPPER_STEPS.map((s, idx) => {
+  const steps = (guide.steps && guide.steps.length === 6 ? guide.steps : BASE_STEPPER_STEPS).map((s, idx) => {
+    const base = BASE_STEPPER_STEPS[idx] || {};
+    const icon = base.icon || Palette;
+    const item = { ...base, ...s, icon };
     if (idx === 1) {
       return {
-        ...s,
+        ...item,
         highlight: `Plazo límite: hasta el ${deadlineText}.`,
       };
     }
-    return s;
+    return item;
   });
 
   const stepData = steps[currentStep] || steps[0];
@@ -96,12 +101,11 @@ export default function PreofertaStepper() {
     <section className="mt-8 mb-16 preoferta-stepper" aria-label="Cómo funciona el sistema de preoferta">
       {/* Título de la sección */}
       <div className="max-w-3xl">
-        <h2 className="font-serif text-3xl sm:text-4xl md:text-[52px] font-medium leading-[1.1] text-[var(--ivory)]">
-          ¿Cómo funciona el sistema de <em>preoferta</em>?
+        <h2 className="font-serif text-3xl sm:text-4xl md:text-[52px] font-medium leading-[1.1] text-[var(--ivory)] uppercase tracking-wide">
+          {guide.title || '¿CÓMO FUNCIONA EL SISTEMA DE PREOFERTA?'}
         </h2>
         <p className="mt-4 md:mt-4.5 text-lg md:text-[20px] leading-relaxed md:leading-[1.6] text-[var(--ivory-dim)]">
-          Seguí estos pasos para postular tu oferta antes del remate en sala, con total transparencia y el respaldo de{' '}
-          <strong className="font-semibold text-[var(--ivory)]">Insignia Casa de Arte</strong>.
+          {guide.subtitle || 'Seguí estos pasos para postular tu oferta antes del remate en sala, con total transparencia y el respaldo de Insignia.'}
         </p>
       </div>
 

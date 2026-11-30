@@ -1,74 +1,49 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ARTISTS } from '../data/content';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { getHome } from '../lib/storage';
-
-const getArtistNameParts = (fullName) => {
-  if (fullName === 'Alicia Díaz Rinaldi') {
-    return { first: 'ALICIA', last: 'DÍAZ RINALDI' };
-  }
-  const parts = fullName.trim().split(' ');
-  if (parts.length === 1) return { first: '', last: parts[0].toUpperCase() };
-  const first = parts.slice(0, -1).join(' ').toUpperCase();
-  const last = parts[parts.length - 1].toUpperCase();
-  return { first, last };
-};
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, X, Eye, ArrowRight } from 'lucide-react';
+import { getLots, getHome } from '../lib/storage';
 
 export default function Artists() {
-  const [activeArtistIndex, setActiveArtistIndex] = useState(null);
-  const [activeWorkIndex, setActiveWorkIndex] = useState(0);
+  const navigate = useNavigate();
+  const [lots, setLots] = useState(() => getLots());
+  const [activeLotIndex, setActiveLotIndex] = useState(null);
   const openerRef = useRef(null);
   const modalPanelRef = useRef(null);
-
-  const activeArtist = activeArtistIndex !== null ? ARTISTS[activeArtistIndex] : null;
   const [home, setHome] = useState(() => getHome());
+
   useEffect(() => {
-    const onChange = () => setHome(getHome());
+    const onChange = () => {
+      setLots(getLots());
+      setHome(getHome());
+    };
     window.addEventListener('insignia-data-change', onChange);
     return () => window.removeEventListener('insignia-data-change', onChange);
   }, []);
 
-  const works = activeArtist
-    ? (activeArtist.works && activeArtist.works.length > 0
-        ? activeArtist.works
-        : [activeArtist.artwork]
-      ).filter(Boolean)
-    : [];
-  const currentWork = works[activeWorkIndex] || works[0];
-  const hasMultipleWorks = works.length > 1;
+  const activeLot = activeLotIndex !== null ? lots[activeLotIndex] : null;
 
   const handleOpen = (index, buttonEl) => {
     openerRef.current = buttonEl;
-    setActiveArtistIndex(index);
-    setActiveWorkIndex(0);
+    setActiveLotIndex(index);
   };
 
   const handleClose = () => {
-    setActiveArtistIndex(null);
-    setActiveWorkIndex(0);
+    setActiveLotIndex(null);
     if (openerRef.current) {
       openerRef.current.focus();
     }
   };
 
-  const handlePrevArtist = () => {
-    setActiveArtistIndex((prev) => (prev > 0 ? prev - 1 : ARTISTS.length - 1));
-    setActiveWorkIndex(0);
+  const handlePrevLot = () => {
+    setActiveLotIndex((prev) => (prev > 0 ? prev - 1 : lots.length - 1));
   };
 
-  const handleNextArtist = () => {
-    setActiveArtistIndex((prev) => (prev < ARTISTS.length - 1 ? prev + 1 : 0));
-    setActiveWorkIndex(0);
-  };
-
-  const handleWorkStep = (dir) => {
-    if (!works.length) return;
-    const n = works.length;
-    setActiveWorkIndex((prev) => (prev + dir + n) % n);
+  const handleNextLot = () => {
+    setActiveLotIndex((prev) => (prev < lots.length - 1 ? prev + 1 : 0));
   };
 
   useEffect(() => {
-    if (activeArtistIndex === null) return;
+    if (activeLotIndex === null) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -78,17 +53,9 @@ export default function Artists() {
       if (e.key === 'Escape') {
         handleClose();
       } else if (e.key === 'ArrowLeft') {
-        if (hasMultipleWorks && e.altKey) {
-          handleWorkStep(-1);
-        } else {
-          handlePrevArtist();
-        }
+        handlePrevLot();
       } else if (e.key === 'ArrowRight') {
-        if (hasMultipleWorks && e.altKey) {
-          handleWorkStep(1);
-        } else {
-          handleNextArtist();
-        }
+        handleNextLot();
       }
     };
 
@@ -97,39 +64,35 @@ export default function Artists() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeArtistIndex, hasMultipleWorks, works.length]);
+  }, [activeLotIndex, lots.length]);
 
-  // Duplicamos la lista para crear un bucle infinito continuo y suave (Marquee)
-  const displayArtists = [...ARTISTS, ...ARTISTS];
+  // Duplicamos la lista de lotes para el bucle continuo del marquee
+  const displayLots = [...lots, ...lots];
+
+  const sectionTitle = home.artistsTitle
+    ? home.artistsTitle.toUpperCase()
+    : 'OBRAS DE LA COLECCIÓN EN VENTA';
 
   return (
     <>
-      {/* ===== SECCIÓN ARTISTAS CON SCROLL AUTOMÁTICO INFINITO ===== */}
+      {/* ===== CARRUSEL CONTINUO DE OBRAS A LA VENTA (SIN PRECIO) ===== */}
       <section className="artistas" id="artistas">
         <div className="artistas__inner">
-          <div className="artistas__eyebrow">
-            <span>REPARTO</span>
-          </div>
-          <h2 className="artistas__title">{home.artistsTitle}</h2>
-          <p className="artistas__intro">{home.artistsIntro}</p>
+          <h2 className="artistas__title uppercase tracking-wide">
+            {sectionTitle}
+          </h2>
         </div>
 
-        {/* Carrusel Marquee infinito (se desplaza solo de forma continua y se pausa al hacer hover) */}
+        {/* Carrusel Marquee infinito (se desplaza solo y se pausa al hover) */}
         <div className="art-marquee-container">
           <div className="art-marquee-track">
-            {displayArtists.map((artist, i) => {
-              const originalIndex = i % ARTISTS.length;
-              const { first, last } = getArtistNameParts(artist.name);
-              const primaryWork =
-                artist.works && artist.works.length > 0
-                  ? artist.works[0]
-                  : artist.artwork;
-              const artworkImg = primaryWork ? primaryWork.img || primaryWork.src : artist.portrait;
-              const previewTitle = primaryWork ? primaryWork.title : artist.name;
+            {displayLots.map((lot, i) => {
+              const originalIndex = i % lots.length;
+              const artworkImg = lot.image || '/img/subasta-evento.jpg';
 
               return (
                 <div
-                  key={`${artist.id || artist.name}-${i}`}
+                  key={`${lot.id || lot.lote}-${i}`}
                   className="art-card-wrapper"
                   onClick={(e) => handleOpen(originalIndex, e.currentTarget)}
                   role="button"
@@ -140,42 +103,38 @@ export default function Artists() {
                       handleOpen(originalIndex, e.currentTarget);
                     }
                   }}
-                  aria-label={`Ver biografía y obras de ${artist.name}`}
+                  aria-label={`Ver obra ${lot.title} de ${lot.artist}`}
                 >
-                  {/* Tarjeta rectangular */}
-                  <div className="art-box">
-                    {/* Estado 1 (Default): Fondo oscuro elegante con nombre */}
-                    <div className="art-box__front">
-                      <div className="art-box__text">
-                        {first && <span className="art-box__first">{first}</span>}
-                        <span className="art-box__last">{last}</span>
-                      </div>
+                  {/* Tarjeta rectangular de la obra con foto directa */}
+                  <div className="art-box group !bg-[#181714] border border-white/10 rounded overflow-hidden relative">
+                    <img
+                      src={artworkImg}
+                      alt={lot.title}
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      loading="lazy"
+                    />
+
+                    {/* Gradiente inferior para legibilidad */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent flex flex-col justify-end p-4 transition-opacity">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#d8cfae] mb-1">
+                        {lot.lote || 'OBRA EN VENTA'}
+                      </span>
+                      <h3 className="font-serif text-lg font-medium text-white leading-snug line-clamp-1">
+                        {lot.title}
+                      </h3>
+                      <p className="text-xs text-[#ece6d4] opacity-90 mt-0.5 line-clamp-1">
+                        {lot.artist}
+                      </p>
                     </div>
 
-                    {/* Estado 2 (Hover): Ficha catálogo clara con la obra */}
-                    <div className="art-box__back">
-                      <span className="art-box__watermark">OBRAS DE SU AUTORÍA</span>
-                      <div className="art-box__artwork-wrap">
-                        {artworkImg ? (
-                          <img
-                            src={artworkImg}
-                            alt={previewTitle}
-                            className="art-box__artwork-img"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="art-box__artwork-ph">[OBRA]</div>
-                        )}
-                      </div>
-                      <div className="art-box__preview-caption">
-                        <span className="art-box__preview-title">{previewTitle}</span>
-                      </div>
+                    <div className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Eye size={14} />
                     </div>
                   </div>
 
-                  {/* Texto debajo de la tarjeta */}
-                  <div className="art-card-caption">
-                    Colección {artist.name}
+                  {/* Pie de la tarjeta */}
+                  <div className="art-card-caption !text-xs !text-[#d8cfae] font-sans mt-2 line-clamp-1 uppercase tracking-wider">
+                    {lot.artist} · {lot.title}
                   </div>
                 </div>
               );
@@ -184,8 +143,8 @@ export default function Artists() {
         </div>
       </section>
 
-      {/* ===== MODAL / PANTALLITA DE DETALLE DEL ARTISTA ===== */}
-      {activeArtist && (
+      {/* ===== MODAL DE LA OBRA EN VENTA (SIN PRECIO) ===== */}
+      {activeLot && (
         <div
           className="art-modal-overlay"
           role="presentation"
@@ -197,115 +156,114 @@ export default function Artists() {
         >
           <div
             ref={modalPanelRef}
-            className="art-modal-dialog"
+            className="art-modal-dialog !max-w-4xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="art-modal-title"
             tabIndex={-1}
           >
-            {/* Barra superior de controles */}
+            {/* Barra superior */}
             <div className="art-modal-topbar">
               <div className="art-modal-topbar__eyebrow">
-                <span>COLECCIÓN INSIGNIA</span>
+                <span className="font-mono text-xs text-[var(--gold)]">
+                  {activeLot.lote ? activeLot.lote.toUpperCase() : 'OBRA EN SUBASTA'}
+                </span>
               </div>
 
-              {/* Botón Cerrar */}
               <button
                 type="button"
                 className="art-modal-close-btn"
                 onClick={handleClose}
-                aria-label="Cerrar ventana de artista"
+                aria-label="Cerrar ventana de obra"
               >
                 <span>CERRAR</span>
                 <X size={16} />
               </button>
             </div>
 
-            {/* Contenido en 2 columnas: Artista & Obra */}
-            <div className={`art-modal-body${currentWork ? '' : ' art-modal-body--solo'}`}>
-              {/* Columna Izquierda: Información y foto del Artista */}
-              <div className="art-modal-col art-modal-col--bio">
-                <div className="art-modal-portrait-wrap">
-                  {activeArtist.portrait ? (
-                    <img
-                      src={activeArtist.portrait}
-                      alt={`Retrato de ${activeArtist.name}`}
-                      className="art-modal-portrait"
-                      style={{ objectPosition: activeArtist.portraitPosition || 'center top' }}
-                    />
-                  ) : (
-                    <div className="art-modal-ph">[RETRATO]</div>
-                  )}
+            {/* Contenido en 2 columnas: Imagen de la obra e Información */}
+            <div className="art-modal-body grid grid-cols-1 md:grid-cols-12 gap-8 items-center p-6 md:p-8">
+              {/* Imagen principal */}
+              <div className="md:col-span-7 flex flex-col justify-center relative">
+                <div className="w-full max-h-[500px] rounded-lg overflow-hidden border border-white/10 bg-black/40 flex items-center justify-center shadow-xl">
+                  <img
+                    src={activeLot.image}
+                    alt={activeLot.title}
+                    className="w-full h-auto max-h-[480px] object-contain"
+                  />
                 </div>
 
-                <div className="art-modal-info">
-                  <h3 id="art-modal-title" className="art-modal-name">
-                    {activeArtist.name}
+                {/* Controles anterior / siguiente */}
+                <div className="flex items-center justify-between mt-3 px-2">
+                  <button
+                    type="button"
+                    onClick={handlePrevLot}
+                    className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+                  >
+                    <ChevronLeft size={16} />
+                    <span>Anterior</span>
+                  </button>
+                  <span className="text-[11px] font-mono text-zinc-500">
+                    {activeLotIndex + 1} de {lots.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleNextLot}
+                    className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+                  >
+                    <span>Siguiente</span>
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Ficha técnica de la obra (sin precio) */}
+              <div className="md:col-span-5 flex flex-col justify-between space-y-5 text-[var(--ivory)]">
+                <div>
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-[var(--gold)] block mb-1">
+                    Colección Insignia
+                  </span>
+                  <h3 id="art-modal-title" className="font-serif text-2xl sm:text-3xl font-medium leading-tight mb-2">
+                    {activeLot.title}
                   </h3>
-                  <p className="art-modal-meta">
-                    {activeArtist.years} · {activeArtist.discipline}
-                  </p>
-                  <p className="art-modal-bio-text">{activeArtist.bio}</p>
-                </div>
-              </div>
-
-              {/* Columna Derecha: Obra Destacada de la Colección */}
-              {currentWork && (
-              <div className="art-modal-col art-modal-col--work">
-                <div className="art-modal-work-badge">
-                  <span>OBRA DESTACADA EN SALA</span>
-                </div>
-
-                <div className="art-modal-work-frame">
-                  {currentWork && (currentWork.img || currentWork.src) ? (
-                    <img
-                      src={currentWork.img || currentWork.src}
-                      alt={`${currentWork.title}${
-                        currentWork.technique ? `, ${currentWork.technique}` : ''
-                      }`}
-                      className="art-modal-work-img"
-                    />
-                  ) : (
-                    <div className="art-modal-ph">[OBRA]</div>
-                  )}
-
-                  {hasMultipleWorks && (
-                    <div className="art-modal-work-nav">
-                      <button
-                        type="button"
-                        onClick={() => handleWorkStep(-1)}
-                        className="art-modal-work-arrow"
-                        aria-label="Obra anterior"
-                      >
-                        <ChevronLeft size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleWorkStep(1)}
-                        className="art-modal-work-arrow"
-                        aria-label="Obra siguiente"
-                      >
-                        <ChevronRight size={18} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="art-modal-work-details">
-                  <h4 className="art-modal-work-title">
-                    {currentWork?.title || 'Obra destacada'}
+                  <h4 className="text-base sm:text-lg text-[var(--gold-hi)] font-light tracking-wide mb-4">
+                    {activeLot.artist}
                   </h4>
-                  {currentWork?.technique && (
-                    <p className="art-modal-work-technique">
-                      {currentWork.technique}
-                    </p>
-                  )}
-                  {currentWork?.desc && (
-                    <p className="art-modal-work-desc">{currentWork.desc}</p>
-                  )}
+
+                  <div className="space-y-2.5 text-xs text-zinc-300 border-t border-b border-white/10 py-4 my-4 font-sans">
+                    {activeLot.technique && (
+                      <p>
+                        <strong className="text-white font-medium">Técnica:</strong> {activeLot.technique}
+                      </p>
+                    )}
+                    {activeLot.dimensions && (
+                      <p>
+                        <strong className="text-white font-medium">Medidas:</strong> {activeLot.dimensions}
+                      </p>
+                    )}
+                    {activeLot.year && (
+                      <p>
+                        <strong className="text-white font-medium">Año:</strong> {activeLot.year}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Botón Ver en Catálogo */}
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClose();
+                      navigate('/preoferta');
+                    }}
+                    className="btn-gold w-full py-3 px-5 rounded text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2"
+                  >
+                    <span>Ver en Catálogo</span>
+                    <ArrowRight size={15} />
+                  </button>
                 </div>
               </div>
-              )}
             </div>
           </div>
         </div>

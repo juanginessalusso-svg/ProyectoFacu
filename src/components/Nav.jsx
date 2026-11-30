@@ -18,11 +18,11 @@ export default function Nav() {
   }, []);
 
   const navItems = [
-    { label: 'Inicio', path: '/' },
-    { label: 'Preoferta', path: '/preoferta' },
-    { label: 'Eventos', path: '/eventos' },
-    { label: 'Galería', path: '/galeria' },
-    { label: 'Nosotros', path: '/nosotros' },
+    { label: 'INICIO', path: '/' },
+    { label: 'CATÁLOGO', path: '/preoferta' },
+    { label: 'AGENDA', path: '/eventos' },
+    { label: 'GALERÍA', path: '/galeria' },
+    { label: 'NOSOTROS', path: '/nosotros' },
   ];
 
   const isActive = (item) => {

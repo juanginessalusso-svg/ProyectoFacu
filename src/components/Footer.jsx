@@ -6,11 +6,11 @@ export default function Footer() {
     <footer className="foot">
       <div className="wrap">
         <div className="mb-4">
-          <BrandLogoVertical showMonogram={true} />
+          <BrandLogoVertical />
         </div>
         <p className="foot-line">Autenticidad que trasciende el tiempo</p>
         <p className="foot-small">
-          Insignia Casa de Arte · Alberdi 355, Río Cuarto, Córdoba.
+          Alberdi 355, Río Cuarto, Córdoba.
         </p>
       </div>
     </footer>

@@ -276,7 +276,7 @@ export const SERVICES = [
 export const HERO_SLIDES = [
   { src: IMAGES.heroRecorrido, cap: 'Diálogo y apreciación de obras' },
   { src: IMAGES.heroSubasta, cap: 'Subasta en vivo bajo martillo' },
-  { src: IMAGES.heroConcurrencia, cap: 'Gala inaugural y concurrencia' },
+  { src: IMAGES.heroConcurrencia, cap: 'Gala inaugural de exhibición' },
 ];
 
 /**

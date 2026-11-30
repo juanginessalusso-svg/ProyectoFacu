@@ -358,7 +358,25 @@ app.get('/api/data', (req, res) => {
       try { home = JSON.parse(homeRow.value); } catch (_) { home = null; }
     }
 
-    res.json({ lots, events, gallery, deadline, galleryIntro, home });
+    const nosotrosRow = db.prepare('SELECT value FROM config WHERE key = ?').get('nosotros');
+    let nosotros = null;
+    if (nosotrosRow) {
+      try { nosotros = JSON.parse(nosotrosRow.value); } catch (_) { nosotros = null; }
+    }
+
+    const artistsRow = db.prepare('SELECT value FROM config WHERE key = ?').get('artists');
+    let artists = null;
+    if (artistsRow) {
+      try { artists = JSON.parse(artistsRow.value); } catch (_) { artists = null; }
+    }
+
+    const preofertaGuideRow = db.prepare('SELECT value FROM config WHERE key = ?').get('preofertaGuide');
+    let preofertaGuide = null;
+    if (preofertaGuideRow) {
+      try { preofertaGuide = JSON.parse(preofertaGuideRow.value); } catch (_) { preofertaGuide = null; }
+    }
+
+    res.json({ lots, events, gallery, deadline, galleryIntro, home, nosotros, artists, preofertaGuide });
   } catch (err) {
     console.error('Error al consultar datos:', err);
     res.status(500).json({ error: 'Error al obtener datos' });
@@ -655,6 +673,42 @@ app.put('/api/home', requireAuth, (req, res) => {
   } catch (err) {
     console.error('Error guardando Inicio:', err);
     res.status(500).json({ error: 'Error guardando el contenido de Inicio' });
+  }
+});
+
+// Guardar contenido de Nosotros (Protegido)
+app.put('/api/nosotros', requireAuth, (req, res) => {
+  const nosotros = req.body || {};
+  try {
+    db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('nosotros', JSON.stringify(nosotros));
+    res.json({ success: true, nosotros });
+  } catch (err) {
+    console.error('Error guardando Nosotros:', err);
+    res.status(500).json({ error: 'Error guardando el contenido de Nosotros' });
+  }
+});
+
+// Guardar Artistas de Colección (Protegido)
+app.put('/api/artists', requireAuth, (req, res) => {
+  const artists = req.body || [];
+  try {
+    db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('artists', JSON.stringify(artists));
+    res.json({ success: true, artists });
+  } catch (err) {
+    console.error('Error guardando Artistas:', err);
+    res.status(500).json({ error: 'Error guardando Artistas' });
+  }
+});
+
+// Guardar Instructivo de Preofertas (Protegido)
+app.put('/api/preoferta-guide', requireAuth, (req, res) => {
+  const guide = req.body || {};
+  try {
+    db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('preofertaGuide', JSON.stringify(guide));
+    res.json({ success: true, guide });
+  } catch (err) {
+    console.error('Error guardando Instructivo de Preofertas:', err);
+    res.status(500).json({ error: 'Error guardando Instructivo de Preofertas' });
   }
 });
 

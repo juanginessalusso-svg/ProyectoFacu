@@ -36,6 +36,8 @@ import {
   apiGetAccreditations,
   apiDeleteAccreditation,
   apiResetAllAccreditations,
+  getPreofertaGuide,
+  savePreofertaGuide,
 } from '../../lib/storage';
 
 export default function AdminSubastas({ onNotify }) {
@@ -43,6 +45,8 @@ export default function AdminSubastas({ onNotify }) {
   const [deadline, setDeadline] = useState(() => getDeadline());
   const [isDeadlineModalOpen, setIsDeadlineModalOpen] = useState(false);
   const [tempDeadline, setTempDeadline] = useState(() => getDeadline());
+  const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
+  const [guideForm, setGuideForm] = useState(() => getPreofertaGuide());
   const [search, setSearch] = useState('');
   const [editingLot, setEditingLot] = useState(null); // null = cerrado, 'new' = nuevo, o objeto
   const [formData, setFormData] = useState({
@@ -412,6 +416,19 @@ export default function AdminSubastas({ onNotify }) {
           >
             <Calendar size={15} className="text-[var(--gold)]" />
             <span>Configurar Cierre</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setGuideForm(getPreofertaGuide());
+              setIsGuideModalOpen(true);
+            }}
+            className="btn-ghost text-xs py-2.5 px-3.5 rounded flex items-center justify-center gap-2 border-[var(--line)] hover:border-[var(--gold)]"
+            title="Modificar los textos del instructivo de preofertas"
+          >
+            <FileText size={15} className="text-[var(--gold)]" />
+            <span>Instructivo Preofertas</span>
           </button>
 
           <button
@@ -1238,6 +1255,121 @@ export default function AdminSubastas({ onNotify }) {
                   Cerrar
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL INSTRUCTIVO DE PREOFERTAS */}
+      {isGuideModalOpen && (
+        <div
+          className="art-modal-overlay"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsGuideModalOpen(false);
+          }}
+        >
+          <div
+            className="art-modal-dialog !max-w-3xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)] max-h-[90vh] overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-5">
+              <h3 className="font-serif text-xl text-white uppercase tracking-wide">
+                Modificar Instructivo de Preofertas
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsGuideModalOpen(false)}
+                className="p-1 rounded text-zinc-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-5">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[var(--gold)] mb-1 font-semibold">
+                  Título de la sección
+                </label>
+                <input
+                  className="w-full bg-[var(--ink-2)]/60 border border-[var(--line-soft)] rounded p-2 text-xs text-[var(--ivory)] focus:border-[var(--gold)] outline-none"
+                  value={guideForm.title || ''}
+                  onChange={(e) => setGuideForm({ ...guideForm, title: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-[var(--gold)] mb-1 font-semibold">
+                  Subtítulo / Texto explicativo
+                </label>
+                <textarea
+                  rows={2}
+                  className="w-full bg-[var(--ink-2)]/60 border border-[var(--line-soft)] rounded p-2 text-xs text-[var(--ivory)] focus:border-[var(--gold)] outline-none resize-y"
+                  value={guideForm.subtitle || ''}
+                  onChange={(e) => setGuideForm({ ...guideForm, subtitle: e.target.value })}
+                />
+              </div>
+
+              <div className="pt-3 border-t border-white/10 space-y-4">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-[var(--gold)] block">
+                  Pasos del Instructivo
+                </span>
+
+                {(guideForm.steps || []).map((step, sIdx) => (
+                  <div key={sIdx} className="p-3.5 bg-black/30 border border-white/10 rounded-lg space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-white">Paso {sIdx + 1}: {step.label}</span>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-zinc-400 block mb-0.5">Título del paso</label>
+                      <input
+                        className="w-full bg-[var(--ink-2)]/60 border border-[var(--line-soft)] rounded p-1.5 text-xs text-[var(--ivory)] focus:border-[var(--gold)] outline-none"
+                        value={step.title || ''}
+                        onChange={(e) => {
+                          const updatedSteps = [...guideForm.steps];
+                          updatedSteps[sIdx] = { ...updatedSteps[sIdx], title: e.target.value };
+                          setGuideForm({ ...guideForm, steps: updatedSteps });
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-zinc-400 block mb-0.5">Descripción</label>
+                      <textarea
+                        rows={2}
+                        className="w-full bg-[var(--ink-2)]/60 border border-[var(--line-soft)] rounded p-1.5 text-xs text-[var(--ivory)] focus:border-[var(--gold)] outline-none resize-y"
+                        value={step.description || ''}
+                        onChange={(e) => {
+                          const updatedSteps = [...guideForm.steps];
+                          updatedSteps[sIdx] = { ...updatedSteps[sIdx], description: e.target.value };
+                          setGuideForm({ ...guideForm, steps: updatedSteps });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-5 mt-6 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setIsGuideModalOpen(false)}
+                className="px-4 py-2 text-xs text-zinc-400 hover:text-white"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await savePreofertaGuide(guideForm);
+                  setIsGuideModalOpen(false);
+                  if (onNotify) onNotify('Instructivo de preofertas actualizado');
+                }}
+                className="btn-gold text-xs py-2 px-5 rounded font-semibold uppercase tracking-wider"
+              >
+                Guardar Instructivo
+              </button>
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
     <title>Subastas Insignia · Galería de Arte & Subastas | Río Cuarto, Córdoba</title>
 
     <!-- Prevención de caché para index.html (garantiza ver cambios al instante sin modo incógnito) -->
@@ -10,17 +11,17 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     
-    <!-- Metadatos de indexación y SEO -->
+    <!-- Metadatos de indexación y SEO Google N°1 -->
     <meta
       name="description"
-      content="Insignia es una casa de arte y subastas en Río Cuarto, Córdoba (Alberdi 355). Exhibiciones de maestros del arte argentino (Guillermo Roux, Héctor Otegui, Lara Ponsone, Gabriel Sainz), curaduría profesional, tasación y fomento cultural."
+      content="Galería de arte y subastas en Río Cuarto, Córdoba. Exhibiciones de maestros de la pintura argentina y contemporáneos (Guillermo Roux, Héctor Otegui, Lara Ponsone, Gabriel Sainz). Tasaciones oficiales, catálogo de obras exclusivas y subastas en vivo en Alberdi 355."
     />
     <meta
       name="keywords"
-      content="subastas de arte, galeria de arte rio cuarto, arte argentino, guillermo roux, hector otegui, lara ponsone, gabriel sainz, pinturas al oleo, antiguedades cordoba, subastas insignia"
+      content="galeria de arte rio cuarto, subastas de arte cordoba, subastas insignia, comprar arte argentina, guillermo roux, hector otegui, lara ponsone, gabriel sainz, pinturas al oleo, tasacion de arte rio cuarto, galeria alberdi 355"
     />
     <meta name="author" content="Subastas Insignia" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#5A5A50" />
     <link rel="canonical" href="https://subastasinsignia.com.ar/" />
 
@@ -60,22 +61,32 @@
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300&display=swap"
     />
 
-    <!-- Datos estructurados JSON-LD (Schema.org / ArtGallery) -->
+    <!-- Datos estructurados JSON-LD (Schema.org / ArtGallery & LocalBusiness) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "ArtGallery",
-        "name": "Subastas Insignia",
-        "description": "Casa de arte y subastas en Río Cuarto, Córdoba. Exhibiciones de maestros del arte argentino, curaduría, tasación y patrimonio cultural.",
-        "image": "/img/sala-exhibicion.jpg",
+        "@id": "https://subastasinsignia.com.ar/#artgallery",
+        "name": "Subastas Insignia · Galería de Arte & Subastas",
+        "alternateName": "Insignia Casa de Arte",
+        "url": "https://subastasinsignia.com.ar",
+        "description": "Galería de arte y casa de subastas en Río Cuarto, Córdoba. Exhibiciones de maestros de la pintura argentina y creadores contemporáneos, tasación calificada y subastas presenciales en sala.",
+        "image": "https://subastasinsignia.com.ar/img/sala-exhibicion.jpg",
         "telephone": "+543584290929",
         "email": "insignia.obrasdearte@gmail.com",
+        "priceRange": "$$",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "Alberdi 355",
           "addressLocality": "Río Cuarto",
           "addressRegion": "Córdoba",
+          "postalCode": "X5800",
           "addressCountry": "AR"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": -33.125,
+          "longitude": -64.35
         },
         "openingHoursSpecification": [
           {
@@ -84,7 +95,21 @@
             "opens": "10:00",
             "closes": "19:00"
           }
-        ]
+        ],
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Catálogo de Obras de Arte y Subastas",
+          "itemListElement": [
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "VisualArtwork",
+                "name": "Obras y Pinturas de Maestros Argentinos",
+                "artform": "Pintura al óleo, acuarela, dibujo y escultura"
+              }
+            }
+          ]
+        }
       }
     </script>
   </head>

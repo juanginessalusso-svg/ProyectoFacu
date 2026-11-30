@@ -104,7 +104,7 @@ export default function BrandLogo({
 }
 
 /**
- * Logotipo vertical para el pie de página.
+ * Logotipo vertical para el pie de página (blanco puro, achicado y sin logo duplicado).
  */
 export function BrandLogoVertical({
   className = 'flex flex-col items-center text-center',
@@ -112,8 +112,7 @@ export function BrandLogoVertical({
   return (
     <div className={className}>
       <span className="sr-only">Subastas Insignia · Obras de Arte y Antigüedades</span>
-      <BrandLockup className="h-[96px] sm:h-[120px] w-auto text-white mb-6" />
-      <InsigniaMonogram className="h-[75px] sm:h-[84px] w-auto text-[#e2d7c0] opacity-90" />
+      <BrandLockup className="h-[46px] sm:h-[56px] w-auto text-white" />
     </div>
   );
 }

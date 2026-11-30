@@ -35,7 +35,7 @@ function EventPhotoCarousel({ event, onOpenLightbox }) {
 
   return (
     <div
-      className="group relative overflow-hidden aspect-[4/3] md:aspect-[21/9] min-h-[250px] cursor-pointer bg-[#2c2b26] select-none"
+      className="group relative overflow-hidden aspect-[16/10] sm:aspect-[16/9] md:aspect-[21/9] min-h-[220px] cursor-pointer bg-[#22211c] select-none rounded border border-white/10"
       onClick={() => onOpenLightbox(event, currentIndex)}
       title="Clic para ampliar en alta resolución"
     >
@@ -45,12 +45,12 @@ function EventPhotoCarousel({ event, onOpenLightbox }) {
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
         {images.map((src, idx) => (
-          <div key={src + idx} className="min-w-full w-full h-full shrink-0 relative overflow-hidden">
+          <div key={src + idx} className="min-w-full w-full h-full shrink-0 relative overflow-hidden bg-black/40">
             <img
               src={src}
               alt={`${event.title} - Fotografía ${idx + 1}`}
               loading={idx === 0 ? 'eager' : 'lazy'}
-              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
               onError={(e) => {
                 e.target.src = '/img/sala-exhibicion.jpg';
               }}
@@ -197,28 +197,20 @@ export default function Eventos() {
       <section className="section spot-top" style={{ paddingTop: '110px', paddingBottom: '90px' }}>
         <div className="wrap">
           {/* ========================================================= */}
-          {/* SECCIÓN 1: PRÓXIMOS EVENTOS (AGENDA & APERTURAS)          */}
+          {/* SECCIÓN 1: PRÓXIMOS EVENTOS (AGENDA)                      */}
           {/* ========================================================= */}
           <div>
-            {/* Header / Intro Próximos Eventos */}
-            <div className="flex flex-wrap items-end justify-between gap-8 md:gap-16">
-              <div className="flex-1 min-w-[280px]">
-                <div className="flex items-center gap-4 text-[13px] tracking-[0.34em] uppercase text-[#e0dccf] font-medium before:content-[''] before:w-10 before:h-[1px] before:bg-[#e0dccf]">
-                  Agenda &amp; Aperturas
-                </div>
-                <h1 className="mt-6 font-display font-medium text-[clamp(48px,7vw,96px)] leading-[0.95] tracking-tight text-[#f4f1ea]">
-                  Próximos <em className="font-normal italic">Eventos</em>
-                </h1>
-              </div>
-              <p className="flex-initial max-w-[400px] text-[16px] md:text-[17px] leading-[1.7] text-[#e4e0d4] m-0">
-                Fechas confirmadas, veladas culturales y subastas presenciales en sala. Reserva tu asistencia para participar de las próximas jornadas.
-              </p>
+            {/* Header / Título limpio en mayúsculas sin línea */}
+            <div className="mb-8">
+              <h1 className="font-display font-medium text-[clamp(44px,7vw,90px)] leading-[0.95] tracking-tight text-[#f4f1ea] uppercase">
+                AGENDA
+              </h1>
             </div>
 
             {upcomingEvents.length === 0 ? (
               <div className="p-8 md:p-14 border border-[var(--line-soft)] bg-gradient-to-b from-[var(--ink-3)] to-[var(--ink-2)] text-center my-10 rounded-lg">
                 <Calendar className="w-10 h-10 text-[var(--gold)] mx-auto mb-3 opacity-80" />
-                <h3 className="font-display text-2xl text-[var(--ivory)] font-light mb-3">
+                <h3 className="font-display text-2xl text-[var(--ivory)] font-light mb-3 uppercase tracking-wide">
                   Próximas Fechas en Planificación
                 </h3>
                 <p className="text-[var(--ivory-dim)] max-w-xl mx-auto text-sm md:text-base leading-relaxed">
@@ -226,7 +218,7 @@ export default function Eventos() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-12 mt-14">
+              <div className="space-y-12 mt-8">
                 {upcomingEvents.map((uev, uIdx) => {
                   return (
                     <AnimatedCard
@@ -234,58 +226,51 @@ export default function Eventos() {
                       delay={(uIdx % 2) * 150}
                       className="bg-[#46453d] border border-white/15 overflow-hidden transition-all duration-300 hover:border-white/30 shadow-xl"
                     >
-                      {/* Top Bar: Badge y Fecha/Hora */}
-                      <div className="flex flex-wrap items-center justify-between gap-5 px-6 py-6 md:px-12 md:py-7 border-b border-white/15">
-                        <span className="inline-block bg-[#18463a] border border-[#226b57] text-white text-[13px] font-semibold tracking-[0.16em] uppercase px-4 py-2.5">
-                          Próximo evento
-                        </span>
+                      {/* Top Bar: Badge y Fecha/Hora (100% optativos) */}
+                      {(uev.date || uev.time) && (
+                        <div className="flex flex-wrap items-center justify-between gap-5 px-6 py-5 md:px-12 md:py-6 border-b border-white/15">
+                          <span className="inline-block bg-[#18463a] border border-[#226b57] text-white text-[12px] font-semibold tracking-[0.16em] uppercase px-3.5 py-2 rounded">
+                            {uev.category || 'Próximo evento'}
+                          </span>
 
-                        <div className="flex flex-wrap items-center gap-4 sm:gap-7">
-                          <div className="flex items-center gap-3 text-lg md:text-xl font-medium text-[#f4f1ea]">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-                              <rect x="3" y="5" width="18" height="16" rx="1"></rect>
-                              <path d="M3 10h18M8 3v4M16 3v4"></path>
-                            </svg>
-                            <span>{uev.date}</span>
-                          </div>
-
-                          {uev.time && (
-                            <>
-                              <span className="hidden sm:block w-[1px] h-6 bg-white/30" aria-hidden="true"></span>
-                              <div className="flex items-center gap-3 text-lg md:text-xl font-medium text-[#f4f1ea]">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-                                  <circle cx="12" cy="12" r="9"></circle>
-                                  <path d="M12 7v5l3 2"></path>
+                          <div className="flex flex-wrap items-center gap-4 sm:gap-7">
+                            {uev.date && (
+                              <div className="flex items-center gap-2.5 text-base md:text-lg font-medium text-[#f4f1ea] no-underline">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                                  <rect x="3" y="5" width="18" height="16" rx="1"></rect>
+                                  <path d="M3 10h18M8 3v4M16 3v4"></path>
                                 </svg>
-                                <span>{uev.time}</span>
+                                <span className="no-underline text-inherit select-text">{uev.date}</span>
                               </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
+                            )}
 
-                      {/* Título Principal con Número Fantasma en fondo */}
-                      <div className="relative overflow-hidden px-6 py-12 md:px-12 md:py-16">
-                        <h3 className="relative z-10 m-0 max-w-[860px] font-display font-medium text-[clamp(36px,5.5vw,78px)] leading-[1.02] tracking-tight text-[#f4f1ea]">
-                          {uev.title.includes('&') ? (
-                            (() => {
-                              const [p1, ...p2] = uev.title.split('&');
-                              return (
-                                <>
-                                  {p1.trim()} {'&'} {p2.join('&').trim()}
-                                </>
-                              );
-                            })()
-                          ) : (
-                            uev.title
-                          )}
+                            {uev.time && (
+                              <>
+                                <span className="hidden sm:block w-[1px] h-5 bg-white/30" aria-hidden="true"></span>
+                                <div className="flex items-center gap-2.5 text-base md:text-lg font-medium text-[#f4f1ea]">
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <path d="M12 7v5l3 2"></path>
+                                  </svg>
+                                  <span>{uev.time}</span>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Título Principal */}
+                      <div className="relative overflow-hidden px-6 py-10 md:px-12 md:py-14">
+                        <h3 className="relative z-10 m-0 max-w-[860px] font-display font-medium text-[clamp(32px,5vw,68px)] leading-[1.04] tracking-tight text-[#f4f1ea] uppercase">
+                          {uev.title}
                         </h3>
                       </div>
 
                       {/* Footer: Descripción y Botón Reservar Asistencia */}
-                      <div className="flex flex-wrap items-end justify-between gap-8 md:gap-16 px-6 py-8 md:px-12 md:py-10 border-t border-white/15 bg-[#4f4e45]">
+                      <div className="flex flex-wrap items-end justify-between gap-8 md:gap-16 px-6 py-7 md:px-12 md:py-8 border-t border-white/15 bg-[#4f4e45]">
                         {uev.description && (
-                          <p className="flex-1 min-w-[280px] max-w-[680px] m-0 text-base md:text-[18px] leading-[1.75] text-[#ece8dc]">
+                          <p className="flex-1 min-w-[280px] max-w-[680px] m-0 text-base md:text-[17px] leading-[1.7] text-[#ece8dc]">
                             {uev.description}
                           </p>
                         )}
@@ -293,10 +278,10 @@ export default function Eventos() {
                         <button
                           type="button"
                           onClick={() => setReserveEvent(uev)}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-4 min-h-[56px] px-8 md:px-9 bg-[#1c1b17] border border-white/15 text-white text-[13px] font-semibold tracking-[0.24em] uppercase transition-all duration-200 hover:bg-black hover:border-white/30 focus-visible:outline-2 focus-visible:outline-white shrink-0 group shadow-md"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-3.5 min-h-[50px] px-7 md:px-8 bg-[#1c1b17] border border-white/15 text-white text-[12px] font-semibold tracking-[0.2em] uppercase transition-all duration-200 hover:bg-black hover:border-white/30 shrink-0 group shadow-md"
                         >
                           <span>Reservar asistencia</span>
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-hover:translate-x-1 shrink-0">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-hover:translate-x-1 shrink-0">
                             <path d="M4 12h16M14 6l6 6-6 6"></path>
                           </svg>
                         </button>
@@ -309,25 +294,17 @@ export default function Eventos() {
           </div>
 
           {/* ========================================================= */}
-          {/* SECCIÓN 2: MEMORIA DE EVENTOS REALIZADOS (CON FOTOGRAFÍAS) */}
+          {/* SECCIÓN 2: EVENTOS REALIZADOS                              */}
           {/* ========================================================= */}
-          <div className="mt-28 pt-20 border-t-2 border-[var(--line)]">
-            <div className="flex flex-wrap items-end justify-between gap-8 md:gap-16 mb-12">
-              <div className="flex-1 min-w-[280px]">
-                <div className="flex items-center gap-4 text-[13px] tracking-[0.34em] uppercase text-[#e0dccf] font-medium before:content-[''] before:w-10 before:h-[1px] before:bg-[#e0dccf]">
-                  Memoria &amp; Encuentros
-                </div>
-                <h2 className="mt-6 font-display font-medium text-[clamp(48px,7vw,96px)] leading-[0.95] tracking-tight text-[#f4f1ea]">
-                  Eventos <em className="font-normal italic">Realizados</em>
-                </h2>
-              </div>
-              <p className="flex-initial max-w-[400px] text-[16px] md:text-[17px] leading-[1.7] text-[#e4e0d4] m-0">
-                Registro fotográfico y memoria curatorial de las subastas, aperturas y exhibiciones acontecidas en Galería Alberdi 355.
-              </p>
+          <div className="mt-20 pt-16 border-t border-white/20">
+            <div className="mb-8">
+              <h2 className="font-display font-medium text-[clamp(36px,5.5vw,72px)] leading-[0.95] tracking-tight text-[#f4f1ea] uppercase">
+                EVENTOS REALIZADOS
+              </h2>
             </div>
 
-            {/* Listado Editorial de Eventos Realizados */}
-            <div className="grid gap-12 mt-12">
+            {/* Listado de Eventos Realizados */}
+            <div className="grid gap-12 mt-8">
               {filteredPastEvents.map((ev, eventIdx) => {
                 return (
                   <AnimatedCard
@@ -335,24 +312,26 @@ export default function Eventos() {
                     delay={(eventIdx % 3) * 140}
                     className="bg-[#46453d] border border-white/15 overflow-hidden transition-all duration-300 hover:border-white/30 shadow-xl"
                   >
-                    {/* Meta Superior */}
+                    {/* Meta Superior (100% optativo) */}
                     <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 md:px-12 md:py-6 border-b border-white/15">
-                      <span className="inline-block bg-[#6b6a5f] text-white border border-white/20 text-[13px] font-semibold tracking-[0.14em] uppercase px-4 py-2.5">
-                        {ev.status || 'Realizado'}
+                      <span className="inline-block bg-[#6b6a5f] text-white border border-white/20 text-[12px] font-semibold tracking-[0.14em] uppercase px-3.5 py-2 rounded">
+                        {ev.category || ev.status || 'Realizado'}
                       </span>
 
                       <div className="flex flex-wrap items-center gap-3 md:gap-7 text-base">
-                        <div className="flex items-center gap-2.5 text-lg font-semibold text-[#f4f1ea]">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-                            <rect x="3" y="5" width="18" height="16" rx="1"></rect>
-                            <path d="M3 10h18M8 3v4M16 3v4"></path>
-                          </svg>
-                          <span>{ev.date}</span>
-                        </div>
+                        {ev.date && (
+                          <div className="flex items-center gap-2.5 text-base font-semibold text-[#f4f1ea] no-underline">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                              <rect x="3" y="5" width="18" height="16" rx="1"></rect>
+                              <path d="M3 10h18M8 3v4M16 3v4"></path>
+                            </svg>
+                            <span className="no-underline text-inherit select-text">{ev.date}</span>
+                          </div>
+                        )}
 
                         {ev.location && (
-                          <div className="flex items-center gap-2.5 text-base text-[#ece8dc]">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                          <div className="flex items-center gap-2.5 text-sm md:text-base text-[#ece8dc]">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e0dccf" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="shrink-0">
                               <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path>
                               <circle cx="12" cy="9.5" r="2.5"></circle>
                             </svg>

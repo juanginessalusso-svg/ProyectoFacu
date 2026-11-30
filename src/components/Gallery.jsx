@@ -159,17 +159,19 @@ export default function Gallery() {
   return (
     <section id="galeria" className="section spot-top overflow-hidden" style={{ paddingTop: '90px', paddingBottom: '90px' }}>
       <div className="wrap">
-        {/* CABECERA EDITORIAL SEGÚN BOCETO: TÍTULO EN GRANDE + FOTO (OPCIONAL) A LA IZQUIERDA, INFORMACIÓN A LA DERECHA */}
+        {/* CABECERA EDITORIAL */}
         <div className="pb-12 pt-4 border-b border-[var(--line-soft)]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
             {/* COLUMNA IZQUIERDA: TÍTULO EN GRANDE Y FOTO OPCIONAL DEBAJO */}
             <div className="lg:col-span-6 space-y-6">
               <div>
-                <p className="eyebrow">Espacio de arte</p>
+                <p className="eyebrow uppercase tracking-widest text-[#d8cfae] font-semibold text-xs">
+                  EXHIBICIÓN
+                </p>
                 <div className="flex items-center gap-3.5 sm:gap-5 mt-2">
-                  <InsigniaMonogram className="h-[46px] sm:h-[58px] md:h-[68px] w-auto text-[#e2d7c0] shrink-0" />
-                  <h1 className="m3g-h1 !mt-0">
-                    Galería <em>Insignia</em>
+                  <InsigniaMonogram className="h-[42px] sm:h-[50px] md:h-[58px] w-auto text-white shrink-0" />
+                  <h1 className="m3g-h1 !mt-0 uppercase tracking-tight text-white">
+                    GALERÍA
                   </h1>
                 </div>
                 <p className="text-base sm:text-lg md:text-xl text-[var(--ivory-dim)] font-medium tracking-wide mt-3">
@@ -186,7 +188,7 @@ export default function Gallery() {
                 >
                   <img
                     src={intro.image}
-                    alt="Galería Insignia · Alberdi 355"
+                    alt="Galería · Alberdi 355"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     loading="lazy"
                     draggable="false"
@@ -196,17 +198,11 @@ export default function Gallery() {
               )}
             </div>
 
-            {/* COLUMNA DERECHA: INFORMACIÓN */}
+            {/* COLUMNA DERECHA: TEXTO SIN LA PALABRA INFORMACIÓN */}
             <div className="lg:col-span-6 flex flex-col justify-start lg:pt-3">
               <div className="p-6 sm:p-8 rounded-xl bg-[var(--ink-2)]/40 border border-[var(--line-soft)] space-y-4 shadow-lg backdrop-blur-sm">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center text-[11px] font-mono tracking-widest text-[var(--gold)] uppercase px-2.5 py-1 rounded bg-[var(--gold)]/10 border border-[var(--gold)]/20">
-                    Información
-                  </span>
-                </div>
-
                 {intro.title && (
-                  <h2 className="text-xl sm:text-2xl font-serif text-[var(--ivory)] font-medium tracking-wide">
+                  <h2 className="text-xl sm:text-2xl font-serif text-[var(--ivory)] font-medium tracking-wide uppercase">
                     {intro.title}
                   </h2>
                 )}

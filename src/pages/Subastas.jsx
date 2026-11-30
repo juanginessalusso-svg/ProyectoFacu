@@ -456,9 +456,8 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
           {/* CABECERA PRINCIPAL */}
           <div className="sec-head">
             <div>
-              <p className="eyebrow">Catálogo & Preofertas</p>
-              <h1 className="h2" style={{ fontSize: 'clamp(2.8rem, 6.2vw, 4.6rem)' }}>
-                Preofer<em>ta</em>
+              <h1 className="h2 uppercase tracking-wide" style={{ fontSize: 'clamp(2.8rem, 6.2vw, 4.6rem)' }}>
+                CATÁLOGO
               </h1>
             </div>
           </div>

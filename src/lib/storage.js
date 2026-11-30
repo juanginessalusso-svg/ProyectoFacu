@@ -1,5 +1,5 @@
 import { LOTS as DEFAULT_LOTS } from '../data/subastas';
-import { IMAGES, HOME_DEFAULTS } from '../data/content';
+import { IMAGES, HOME_DEFAULTS, ARTISTS as DEFAULT_ARTISTS } from '../data/content';
 
 export const STORAGE_KEYS = {
   LOTS: 'insignia_admin_lots_v4',
@@ -9,7 +9,71 @@ export const STORAGE_KEYS = {
   DEADLINE: 'insignia_admin_deadline_v3',
   GALLERY_INTRO: 'insignia_admin_gallery_intro_v1',
   HOME: 'insignia_admin_home_v1',
+  NOSOTROS: 'insignia_admin_nosotros_v1',
+  ARTISTS: 'insignia_admin_artists_v1',
+  PREOFERTA_GUIDE: 'insignia_admin_preoferta_guide_v1',
   TOKEN: 'insignia_admin_token',
+};
+
+export const DEFAULT_NOSOTROS = {
+  misionTitle: 'Nuestra Misión',
+  misionText:
+    'Insignia surge con el fin de generar un mercado definido, el del arte y las antigüedades, brindándole al cliente vendedor un medio seguro y confiable para ofrecer sus productos. Para el cliente comprador, brinda un espacio mediante el cual pueda adquirir obras de valor con autenticidad y una forma de inversión que contribuye al fomento cultural.',
+  misionBadge: 'Seguridad · Confianza · Autenticidad',
+  misionImage: IMAGES.nosotrosMision,
+  visionTitle: 'Nuestra Visión',
+  visionText:
+    'Constituirnos como la galería y casa de subastas de referencia en el interior del país, integrando tradición curatorial con dinamismo comercial. Fomentamos el coleccionismo responsable y la puesta en valor del patrimonio artístico argentino.',
+  visionBadge: 'Patrimonio · Excelencia · Futuro',
+  visionImage: IMAGES.nosotrosVision,
+  phone: '+54 358 429-0929',
+  email: 'insignia.obrasdearte@gmail.com',
+  address: 'Alberdi 355 · Río Cuarto, Córdoba',
+  hours: 'Lunes a Viernes de 10:00 a 19:00 hs',
+};
+
+export const DEFAULT_PREOFERTA_GUIDE = {
+  title: '¿Cómo funciona el sistema de preoferta?',
+  subtitle:
+    'Seguí estos pasos para postular tu oferta antes del remate en sala, con total transparencia y el respaldo de Insignia Casa de Arte.',
+  steps: [
+    {
+      label: 'Elegir obra',
+      title: 'Seleccioná la obra',
+      description:
+        'Explorá el catálogo de lotes disponibles abajo y elegí la obra de arte o escultura que más te guste.',
+    },
+    {
+      label: 'Preoferta',
+      title: 'Hacé tu preoferta',
+      description:
+        'En la ficha del lote, tocá el botón "Hacer preoferta" para abrir la ventana de postulación.',
+    },
+    {
+      label: 'Tus datos',
+      title: 'Completá tus datos',
+      description:
+        'Para garantizar la seriedad y transparencia de la subasta, te vamos a pedir tus datos de contacto.',
+    },
+    {
+      label: 'Monto',
+      title: 'Ofertá un monto mayor a la base',
+      description:
+        'Ingresá un monto igual o superior al precio base o a la última preoferta, y quedás como titular.',
+    },
+    {
+      label: 'Seña',
+      title: 'Abonás el 30% de seña',
+      description:
+        'Si sos el adjudicado provisorio al cierre, abonás el 30% del total de tu preoferta como seña. Plazo: 72 horas hábiles previas al día del remate oficial. La seña no se devuelve una vez enviada. El envío corre por cuenta del comprador.',
+    },
+    {
+      label: 'Comprobante',
+      title: 'Enviá el comprobante',
+      description:
+        'Una vez transferida la seña, mandá el comprobante por WhatsApp a la línea oficial con el nombre de la obra, autor y lote.',
+    },
+  ],
 };
 
 export const DEFAULT_DEADLINE = '2026-12-02T00:00';
@@ -18,7 +82,7 @@ export const DEFAULT_GALLERY = [
   {
     id: 'gal-1',
     src: IMAGES.galeriaPublico,
-    cap: 'Concurrencia en la subasta · Alberdi 355',
+    cap: 'Gala en la sala principal · Alberdi 355',
     text: 'Una noche emblemática en la sede de Alberdi 355. Coleccionistas, inversores y apasionados del arte reunidos para disfrutar del diálogo directo con las piezas seleccionadas y participar de una velada de pujas en vivo.',
     cls: 'lg:col-span-8',
     h: 'h-[360px] md:h-[440px]',
@@ -221,6 +285,15 @@ export async function syncFromServer() {
     if (data.home && typeof data.home === 'object') {
       localStorage.setItem(STORAGE_KEYS.HOME, JSON.stringify(data.home));
     }
+    if (data.nosotros && typeof data.nosotros === 'object') {
+      localStorage.setItem(STORAGE_KEYS.NOSOTROS, JSON.stringify(data.nosotros));
+    }
+    if (data.artists && Array.isArray(data.artists) && data.artists.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.ARTISTS, JSON.stringify(data.artists));
+    }
+    if (data.preofertaGuide && typeof data.preofertaGuide === 'object') {
+      localStorage.setItem(STORAGE_KEYS.PREOFERTA_GUIDE, JSON.stringify(data.preofertaGuide));
+    }
 
     // Sincronizar preofertas públicas registradas en la base de datos
     try {
@@ -370,6 +443,91 @@ export async function saveHome(home) {
     body: JSON.stringify(home),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return true;
+}
+
+// --- CONTENIDO DE NOSOTROS (EDITABLE DESDE EL PANEL) ---
+export function getNosotros() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.NOSOTROS);
+    if (!raw) return DEFAULT_NOSOTROS;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_NOSOTROS, ...(parsed || {}) };
+  } catch (err) {
+    return DEFAULT_NOSOTROS;
+  }
+}
+
+export async function saveNosotros(nosotros) {
+  localStorage.setItem(STORAGE_KEYS.NOSOTROS, JSON.stringify(nosotros));
+  notifyChange();
+  try {
+    const res = await fetch(`${API_BASE}/nosotros`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(nosotros),
+    });
+    if (!res.ok) console.warn('[Backend] Error guardando Nosotros en servidor');
+  } catch (err) {
+    console.warn('[Backend] Error conexión guardando Nosotros:', err);
+  }
+  return true;
+}
+
+// --- ARTISTAS DE LA COLECCIÓN (EDITABLE DESDE EL PANEL) ---
+export function getArtists() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ARTISTS);
+    if (!raw) return DEFAULT_ARTISTS;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    return DEFAULT_ARTISTS;
+  } catch (err) {
+    return DEFAULT_ARTISTS;
+  }
+}
+
+export async function saveArtists(artists) {
+  localStorage.setItem(STORAGE_KEYS.ARTISTS, JSON.stringify(artists));
+  notifyChange();
+  try {
+    const res = await fetch(`${API_BASE}/artists`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(artists),
+    });
+    if (!res.ok) console.warn('[Backend] Error guardando Artistas en servidor');
+  } catch (err) {
+    console.warn('[Backend] Error conexión guardando Artistas:', err);
+  }
+  return true;
+}
+
+// --- INSTRUCTIVO DE PREOFERTAS (EDITABLE DESDE EL PANEL) ---
+export function getPreofertaGuide() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PREOFERTA_GUIDE);
+    if (!raw) return DEFAULT_PREOFERTA_GUIDE;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_PREOFERTA_GUIDE, ...(parsed || {}) };
+  } catch (err) {
+    return DEFAULT_PREOFERTA_GUIDE;
+  }
+}
+
+export async function savePreofertaGuide(guide) {
+  localStorage.setItem(STORAGE_KEYS.PREOFERTA_GUIDE, JSON.stringify(guide));
+  notifyChange();
+  try {
+    const res = await fetch(`${API_BASE}/preoferta-guide`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(guide),
+    });
+    if (!res.ok) console.warn('[Backend] Error guardando Instructivo en servidor');
+  } catch (err) {
+    console.warn('[Backend] Error conexión guardando Instructivo:', err);
+  }
   return true;
 }
 
@@ -787,12 +945,18 @@ export function resetAllToDefaults() {
     localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEFAULT_EVENTS));
     localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(DEFAULT_GALLERY));
     localStorage.setItem(STORAGE_KEYS.DEADLINE, DEFAULT_DEADLINE);
+    localStorage.setItem(STORAGE_KEYS.NOSOTROS, JSON.stringify(DEFAULT_NOSOTROS));
+    localStorage.setItem(STORAGE_KEYS.ARTISTS, JSON.stringify(ARTISTS_DATA));
+    localStorage.setItem(STORAGE_KEYS.PREOFERTA_GUIDE, JSON.stringify(DEFAULT_PREOFERTA_GUIDE));
     notifyChange();
 
     saveLots(DEFAULT_LOTS);
     saveEvents(DEFAULT_EVENTS);
     saveGalleryPhotos(DEFAULT_GALLERY);
     saveDeadline(DEFAULT_DEADLINE);
+    saveNosotros(DEFAULT_NOSOTROS);
+    saveArtists(ARTISTS_DATA);
+    savePreofertaGuide(DEFAULT_PREOFERTA_GUIDE);
 
     return true;
   } catch (err) {
@@ -808,6 +972,9 @@ export function exportAllData() {
     events: getEvents(),
     gallery: getGalleryPhotos(),
     deadline: getDeadline(),
+    nosotros: getNosotros(),
+    artists: getArtists(),
+    preofertaGuide: getPreofertaGuide(),
     exportedAt: new Date().toISOString(),
   };
 }
@@ -818,6 +985,9 @@ export function importAllData(data) {
     if (data.events && Array.isArray(data.events)) saveEvents(data.events);
     if (data.gallery && Array.isArray(data.gallery)) saveGalleryPhotos(data.gallery);
     if (data.deadline && typeof data.deadline === 'string') saveDeadline(data.deadline);
+    if (data.nosotros && typeof data.nosotros === 'object') saveNosotros(data.nosotros);
+    if (data.artists && Array.isArray(data.artists)) saveArtists(data.artists);
+    if (data.preofertaGuide && typeof data.preofertaGuide === 'object') savePreofertaGuide(data.preofertaGuide);
     notifyChange();
     return true;
   } catch (err) {
