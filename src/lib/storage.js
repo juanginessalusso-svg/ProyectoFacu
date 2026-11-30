@@ -82,8 +82,8 @@ export const DEFAULT_GALLERY = [
   {
     id: 'gal-1',
     src: IMAGES.galeriaPublico,
-    cap: 'Gala en la sala principal · Alberdi 355',
-    text: 'Una noche emblemática en la sede de Alberdi 355. Coleccionistas, inversores y apasionados del arte reunidos para disfrutar del diálogo directo con las piezas seleccionadas y participar de una velada de pujas en vivo.',
+    cap: 'Noche de Gala y Subasta en Vivo',
+    text: 'Una velada emblemática en nuestra galería. Coleccionistas, inversores y apasionados del arte reunidos para disfrutar del diálogo directo con las piezas seleccionadas y participar de una jornada de pujas en vivo.',
     cls: 'lg:col-span-8',
     h: 'h-[360px] md:h-[440px]',
   },

@@ -465,7 +465,7 @@ export default function AdminGaleria({ onNotify }) {
                   type="text"
                   value={photoForm.cap}
                   onChange={(e) => setPhotoForm({ ...photoForm, cap: e.target.value })}
-                  placeholder="Ej: Concurrencia en la subasta · Alberdi 355"
+                  placeholder="Ej: Noche de Gala y Subasta en Vivo"
                   className="w-full bg-[var(--ink-2)]/60 border border-[var(--line-soft)] rounded p-2 text-xs text-[var(--ivory)] focus:border-[var(--gold)] outline-none"
                 />
               </div>
