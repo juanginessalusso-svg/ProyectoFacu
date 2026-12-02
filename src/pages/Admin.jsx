@@ -36,14 +36,14 @@ import {
   STORAGE_KEYS,
   apiLogin,
   apiLogout,
-  apiChangePassword
+  apiChangePassword,
+  apiVerifyToken
 } from '../lib/storage';
 
 export default function Admin() {
-  // Estado de autenticación
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return sessionStorage.getItem('insignia_admin_logged') === 'true';
-  });
+  // Estado de autenticación (verificado contra JWT en backend)
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
   const [pinInput, setPinInput] = useState('');
   const [loginError, setLoginError] = useState(false);
   const [loginErrorMessage, setLoginErrorMessage] = useState('');
@@ -61,6 +61,40 @@ export default function Admin() {
 
   // Mensaje flotante de notificación (toast)
   const [notification, setNotification] = useState(null);
+
+  // Verificar token JWT real al abrir el panel y ante expiración 401
+  useEffect(() => {
+    let active = true;
+    const hasToken = Boolean(localStorage.getItem(STORAGE_KEYS.TOKEN));
+    if (!hasToken) {
+      sessionStorage.removeItem('insignia_admin_logged');
+      setIsAuthenticated(false);
+      setAuthChecking(false);
+    } else {
+      apiVerifyToken().then((res) => {
+        if (!active) return;
+        if (res.valid) {
+          sessionStorage.setItem('insignia_admin_logged', 'true');
+          setIsAuthenticated(true);
+        } else {
+          apiLogout();
+          setIsAuthenticated(false);
+        }
+        setAuthChecking(false);
+      });
+    }
+
+    const onExpired = () => {
+      setIsAuthenticated(false);
+      setLoginError(true);
+      setLoginErrorMessage('Tu sesión expiró. Ingresá tu contraseña nuevamente.');
+    };
+    window.addEventListener('insignia-auth-expired', onExpired);
+    return () => {
+      active = false;
+      window.removeEventListener('insignia-auth-expired', onExpired);
+    };
+  }, []);
 
   useEffect(() => {
     document.title = 'Panel de Administración · Subastas Insignia';
@@ -164,13 +198,21 @@ export default function Admin() {
   // Restaurar todo al estado inicial
   const handleResetDefaults = () => {
     const confirmed = window.confirm(
-      '¿Estás seguro de restaurar todos los datos a los valores iniciales oficiales? Se recuperarán los 23 lotes del PDF y las fotos de inauguración.'
+      '¿Estás seguro de restaurar todos los datos a los valores iniciales oficiales? Se recuperarán los lotes oficiales del catálogo y las fotos de inauguración.'
     );
     if (confirmed) {
-      resetAllToDefaults();
-      notify('Catálogo y contenido restaurados a valores originales');
+      const ok = resetAllToDefaults();
+      notify(ok ? 'Catálogo y contenido restaurados a valores originales' : 'No se pudieron restaurar los datos');
     }
   };
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-[var(--ink)] flex items-center justify-center text-xs uppercase tracking-widest text-[var(--ivory-dim)]">
+        Verificando sesión…
+      </div>
+    );
+  }
 
   // PANTALLA DE ACCESO / LOGIN
   if (!isAuthenticated) {
@@ -637,7 +679,7 @@ export default function Admin() {
                       type="password"
                       value={newPass}
                       onChange={(e) => setNewPass(e.target.value)}
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder="Mínimo 8 caracteres"
                       className="w-full bg-[#3e3e37] border border-[var(--line)] rounded-lg px-3 py-2 text-sm text-[var(--ivory)] placeholder-[var(--ivory-dim)]/40 focus:border-[var(--gold)] outline-none"
                     />
                   </div>

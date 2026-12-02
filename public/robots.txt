@@ -1,8 +1,6 @@
 # robots.txt para Subastas Insignia
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /panel-insignia
 Disallow: /api/
 
 Sitemap: https://subastasinsignia.com.ar/sitemap.xml

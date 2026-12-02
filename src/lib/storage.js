@@ -27,10 +27,26 @@ export const DEFAULT_NOSOTROS = {
   visionBadge: 'Patrimonio · Excelencia · Futuro',
   visionImage: IMAGES.nosotrosVision,
   phone: '+54 358 429-0929',
+  phone2: '+54 9 358 485-2932',
   email: 'insignia.obrasdearte@gmail.com',
   address: 'Alberdi 355 · Río Cuarto, Córdoba',
   hours: 'Lunes a Viernes de 10:00 a 19:00 hs',
 };
+
+export function getWhatsappContacts() {
+  const n = getNosotros();
+  const list = [
+    n.phone || DEFAULT_NOSOTROS.phone,
+    n.phone2 || DEFAULT_NOSOTROS.phone2,
+  ]
+    .map((p) => String(p || '').trim())
+    .filter(Boolean);
+  const unique = [...new Set(list)];
+  return unique.map((display) => ({
+    display,
+    waNumber: display.replace(/[^0-9]/g, ''),
+  }));
+}
 
 export const DEFAULT_PREOFERTA_GUIDE = {
   title: '¿Cómo funciona el sistema de preoferta?',
@@ -57,9 +73,9 @@ export const DEFAULT_PREOFERTA_GUIDE = {
     },
     {
       label: 'Monto',
-      title: 'Ofertá un monto mayor a la base',
+      title: 'Ofertá un monto superior a la base',
       description:
-        'Ingresá un monto igual o superior al precio base o a la última preoferta, y quedás como titular.',
+        'Ingresá un monto que supere el precio base o la última preoferta en al menos $USD 50 (no se permiten ofertas iguales al precio base), y quedás como titular.',
     },
     {
       label: 'Seña',
@@ -71,7 +87,7 @@ export const DEFAULT_PREOFERTA_GUIDE = {
       label: 'Comprobante',
       title: 'Enviá el comprobante',
       description:
-        'Una vez transferida la seña, mandá el comprobante por WhatsApp a la línea oficial con el nombre de la obra, autor y lote.',
+        'Una vez transferida la seña, mandá el comprobante por WhatsApp a cualquiera de nuestras líneas oficiales con el nombre de la obra, autor y lote.',
     },
   ],
 };
@@ -337,6 +353,35 @@ export function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+function handleAuthStatus(res) {
+  if (res && res.status === 401 && typeof window !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEYS.TOKEN);
+    sessionStorage.removeItem('insignia_admin_logged');
+    window.dispatchEvent(new Event('insignia-auth-expired'));
+  }
+}
+
+// Verificar sesión JWT vigente en el backend
+export async function apiVerifyToken() {
+  const token = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.TOKEN) : null;
+  if (!token) return { valid: false };
+  try {
+    const res = await fetch(`${API_BASE}/auth/verify`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-cache',
+    });
+    if (res.status === 401) {
+      handleAuthStatus(res);
+      return { valid: false };
+    }
+    if (!res.ok) return { valid: false };
+    const data = await res.json();
+    return { valid: Boolean(data.valid) };
+  } catch (err) {
+    return { valid: false, isOffline: true };
+  }
+}
+
 // --- FECHA LÍMITE ---
 export function getDeadline() {
   try {
@@ -363,7 +408,9 @@ export function saveDeadline(dateString) {
         ...getAuthHeader(),
       },
       body: JSON.stringify({ deadline: dateString }),
-    }).catch(err => console.warn('[Backend] Error guardando deadline:', err));
+    })
+      .then(handleAuthStatus)
+      .catch(err => console.warn('[Backend] Error guardando deadline:', err));
 
     return true;
   } catch (err) {
@@ -400,6 +447,7 @@ export async function saveGalleryIntro(intro) {
     headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     body: JSON.stringify(clean),
   });
+  handleAuthStatus(res);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return true;
 }
@@ -442,6 +490,7 @@ export async function saveHome(home) {
     headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     body: JSON.stringify(home),
   });
+  handleAuthStatus(res);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return true;
 }
@@ -461,16 +510,13 @@ export function getNosotros() {
 export async function saveNosotros(nosotros) {
   localStorage.setItem(STORAGE_KEYS.NOSOTROS, JSON.stringify(nosotros));
   notifyChange();
-  try {
-    const res = await fetch(`${API_BASE}/nosotros`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify(nosotros),
-    });
-    if (!res.ok) console.warn('[Backend] Error guardando Nosotros en servidor');
-  } catch (err) {
-    console.warn('[Backend] Error conexión guardando Nosotros:', err);
-  }
+  const res = await fetch(`${API_BASE}/nosotros`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify(nosotros),
+  });
+  handleAuthStatus(res);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return true;
 }
 
@@ -490,16 +536,13 @@ export function getArtists() {
 export async function saveArtists(artists) {
   localStorage.setItem(STORAGE_KEYS.ARTISTS, JSON.stringify(artists));
   notifyChange();
-  try {
-    const res = await fetch(`${API_BASE}/artists`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify(artists),
-    });
-    if (!res.ok) console.warn('[Backend] Error guardando Artistas en servidor');
-  } catch (err) {
-    console.warn('[Backend] Error conexión guardando Artistas:', err);
-  }
+  const res = await fetch(`${API_BASE}/artists`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify(artists),
+  });
+  handleAuthStatus(res);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return true;
 }
 
@@ -518,16 +561,13 @@ export function getPreofertaGuide() {
 export async function savePreofertaGuide(guide) {
   localStorage.setItem(STORAGE_KEYS.PREOFERTA_GUIDE, JSON.stringify(guide));
   notifyChange();
-  try {
-    const res = await fetch(`${API_BASE}/preoferta-guide`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-      body: JSON.stringify(guide),
-    });
-    if (!res.ok) console.warn('[Backend] Error guardando Instructivo en servidor');
-  } catch (err) {
-    console.warn('[Backend] Error conexión guardando Instructivo:', err);
-  }
+  const res = await fetch(`${API_BASE}/preoferta-guide`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify(guide),
+  });
+  handleAuthStatus(res);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return true;
 }
 
@@ -613,7 +653,9 @@ export function saveLots(lots) {
         ...getAuthHeader(),
       },
       body: JSON.stringify(lots),
-    }).catch(err => console.warn('[Backend] Error guardando lotes:', err));
+    })
+      .then(handleAuthStatus)
+      .catch(err => console.warn('[Backend] Error guardando lotes:', err));
 
     return true;
   } catch (err) {
@@ -661,7 +703,9 @@ export function saveEvents(events) {
         ...getAuthHeader(),
       },
       body: JSON.stringify(events),
-    }).catch(err => console.warn('[Backend] Error guardando eventos:', err));
+    })
+      .then(handleAuthStatus)
+      .catch(err => console.warn('[Backend] Error guardando eventos:', err));
 
     return true;
   } catch (err) {
@@ -705,7 +749,9 @@ export function saveGalleryPhotos(photos) {
         ...getAuthHeader(),
       },
       body: JSON.stringify(photos),
-    }).catch(err => console.warn('[Backend] Error guardando galería:', err));
+    })
+      .then(handleAuthStatus)
+      .catch(err => console.warn('[Backend] Error guardando galería:', err));
 
     return true;
   } catch (err) {
@@ -716,25 +762,27 @@ export function saveGalleryPhotos(photos) {
 
 // Subida de imagen al servidor
 export async function apiUploadImage(file) {
+  let res;
   try {
     const formData = new FormData();
     formData.append('image', file);
 
-    const res = await fetch(`${API_BASE}/upload`, {
+    res = await fetch(`${API_BASE}/upload`, {
       method: 'POST',
       headers: { ...getAuthHeader() },
       body: formData,
     });
-
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Error al subir la imagen al servidor');
-    }
-    return data.url;
   } catch (err) {
-    console.warn('[Upload] No se pudo subir imagen al backend, usando compresión DataURL:', err.message);
+    console.warn('[Upload] Backend sin conexión, usando vista previa local:', err.message);
     return await fileToDataUrl(file);
   }
+
+  handleAuthStatus(res);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Error al subir la imagen (HTTP ${res.status})`);
+  }
+  return data.url;
 }
 
 // Subida de múltiples imágenes
@@ -873,12 +921,8 @@ export async function apiCheckAccreditation({ dni, email }) {
   }
 }
 
-// Login en el backend
+// Login en el backend (sin contraseñas hardcodeadas en el frontend)
 export async function apiLogin(passwordOrPin) {
-  const localPin = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEYS.PIN) : null;
-  const isDefaultPin = String(passwordOrPin).trim() === '2026' || String(passwordOrPin).trim() === 'Insignia2026!';
-  const isStoredPin = localPin && String(passwordOrPin).trim() === localPin;
-
   try {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
@@ -886,7 +930,7 @@ export async function apiLogin(passwordOrPin) {
       body: JSON.stringify({ password: passwordOrPin, pin: passwordOrPin }),
     });
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       return { success: false, error: data.error || 'Credenciales incorrectas' };
     }
@@ -898,13 +942,7 @@ export async function apiLogin(passwordOrPin) {
 
     return { success: true, token: data.token };
   } catch (err) {
-    if (isDefaultPin || isStoredPin) {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('insignia_admin_logged', 'true');
-      }
-      return { success: true, isLocalFallback: true };
-    }
-    return { success: false, error: 'No se pudo conectar con el backend.' };
+    return { success: false, error: 'No se pudo conectar con el servidor de autenticación.' };
   }
 }
 
@@ -927,9 +965,13 @@ export async function apiChangePassword(currentPassword, newPassword) {
       },
       body: JSON.stringify({ currentPassword, newPassword }),
     });
-    const data = await res.json();
+    handleAuthStatus(res);
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       return { success: false, error: data.error || 'Error al cambiar contraseña' };
+    }
+    if (data.token && typeof window !== 'undefined') {
+      localStorage.setItem(STORAGE_KEYS.TOKEN, data.token);
     }
     return { success: true };
   } catch (err) {
@@ -941,22 +983,27 @@ export async function apiChangePassword(currentPassword, newPassword) {
 // --- RESTAURAR VALORES POR DEFECTO ---
 export function resetAllToDefaults() {
   try {
+    const emptyGalleryIntro = { title: '', text: '', image: '' };
     localStorage.setItem(STORAGE_KEYS.LOTS, JSON.stringify(DEFAULT_LOTS));
     localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEFAULT_EVENTS));
     localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(DEFAULT_GALLERY));
     localStorage.setItem(STORAGE_KEYS.DEADLINE, DEFAULT_DEADLINE);
     localStorage.setItem(STORAGE_KEYS.NOSOTROS, JSON.stringify(DEFAULT_NOSOTROS));
-    localStorage.setItem(STORAGE_KEYS.ARTISTS, JSON.stringify(ARTISTS_DATA));
+    localStorage.setItem(STORAGE_KEYS.ARTISTS, JSON.stringify(DEFAULT_ARTISTS));
     localStorage.setItem(STORAGE_KEYS.PREOFERTA_GUIDE, JSON.stringify(DEFAULT_PREOFERTA_GUIDE));
+    localStorage.setItem(STORAGE_KEYS.HOME, JSON.stringify(HOME_DEFAULTS));
+    localStorage.setItem(STORAGE_KEYS.GALLERY_INTRO, JSON.stringify(emptyGalleryIntro));
     notifyChange();
 
     saveLots(DEFAULT_LOTS);
     saveEvents(DEFAULT_EVENTS);
     saveGalleryPhotos(DEFAULT_GALLERY);
     saveDeadline(DEFAULT_DEADLINE);
-    saveNosotros(DEFAULT_NOSOTROS);
-    saveArtists(ARTISTS_DATA);
-    savePreofertaGuide(DEFAULT_PREOFERTA_GUIDE);
+    saveNosotros(DEFAULT_NOSOTROS).catch((err) => console.warn('[Backend] Error restableciendo Nosotros:', err));
+    saveArtists(DEFAULT_ARTISTS).catch((err) => console.warn('[Backend] Error restableciendo Artistas:', err));
+    savePreofertaGuide(DEFAULT_PREOFERTA_GUIDE).catch((err) => console.warn('[Backend] Error restableciendo Instructivo:', err));
+    saveHome(HOME_DEFAULTS).catch((err) => console.warn('[Backend] Error restableciendo Inicio:', err));
+    saveGalleryIntro(emptyGalleryIntro).catch((err) => console.warn('[Backend] Error restableciendo intro de Galería:', err));
 
     return true;
   } catch (err) {
@@ -971,7 +1018,9 @@ export function exportAllData() {
     lots: getLots(),
     events: getEvents(),
     gallery: getGalleryPhotos(),
+    galleryIntro: getGalleryIntro(),
     deadline: getDeadline(),
+    home: getHome(),
     nosotros: getNosotros(),
     artists: getArtists(),
     preofertaGuide: getPreofertaGuide(),
@@ -984,10 +1033,22 @@ export function importAllData(data) {
     if (data.lots && Array.isArray(data.lots)) saveLots(data.lots);
     if (data.events && Array.isArray(data.events)) saveEvents(data.events);
     if (data.gallery && Array.isArray(data.gallery)) saveGalleryPhotos(data.gallery);
+    if (data.galleryIntro && typeof data.galleryIntro === 'object') {
+      saveGalleryIntro(data.galleryIntro).catch((err) => console.warn('[Backend] Error importando intro de Galería:', err));
+    }
     if (data.deadline && typeof data.deadline === 'string') saveDeadline(data.deadline);
-    if (data.nosotros && typeof data.nosotros === 'object') saveNosotros(data.nosotros);
-    if (data.artists && Array.isArray(data.artists)) saveArtists(data.artists);
-    if (data.preofertaGuide && typeof data.preofertaGuide === 'object') savePreofertaGuide(data.preofertaGuide);
+    if (data.home && typeof data.home === 'object') {
+      saveHome(data.home).catch((err) => console.warn('[Backend] Error importando Inicio:', err));
+    }
+    if (data.nosotros && typeof data.nosotros === 'object') {
+      saveNosotros(data.nosotros).catch((err) => console.warn('[Backend] Error importando Nosotros:', err));
+    }
+    if (data.artists && Array.isArray(data.artists)) {
+      saveArtists(data.artists).catch((err) => console.warn('[Backend] Error importando Artistas:', err));
+    }
+    if (data.preofertaGuide && typeof data.preofertaGuide === 'object') {
+      savePreofertaGuide(data.preofertaGuide).catch((err) => console.warn('[Backend] Error importando Instructivo:', err));
+    }
     notifyChange();
     return true;
   } catch (err) {

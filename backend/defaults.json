@@ -298,7 +298,7 @@
     },
     {
       "id": "gal-3",
-      "src": "/img/muro-exhibicion-general.jpg",
+      "src": "/img/galeria-muro-obras.jpg",
       "cap": "Exhibición de obras bajo iluminación de sala",
       "text": "Disposición escenográfica pensada para realzar los matices, texturas y paletas cromáticas de cada firma. La iluminación puntual de galería permite contemplar las piezas en su máxima pureza y dimensión visual.",
       "cls": "lg:col-span-12",
@@ -322,7 +322,7 @@
     },
     {
       "id": "gal-6",
-      "src": "/img/galeria-muro-obras.jpg",
+      "src": "/img/obras-exhibicion-detalle.jpg",
       "cap": "Montaje de piezas en sala y caballete",
       "text": "Un recorrido curatorial dinámico que articula grandes formatos en muro con piezas de estudio sobre caballete, propiciando diferentes distancias de observación y una experiencia estética inmersiva.",
       "cls": "lg:col-span-4",

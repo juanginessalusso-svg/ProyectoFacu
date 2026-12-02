@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2 } from 'lucide-react';
-import { apiSubmitReservation } from '../lib/storage';
-
-const WHATSAPP = '5493584852932';
+import { apiSubmitReservation, getWhatsappContacts } from '../lib/storage';
 
 export default function ReservationModal({ event, onClose }) {
   const [form, setForm] = useState({ name: '', phone: '', email: '', guests: '1', notes: '' });
   const [status, setStatus] = useState('idle'); // idle | sending | done
   const [error, setError] = useState('');
+  const whatsappContacts = getWhatsappContacts();
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -76,15 +75,20 @@ export default function ReservationModal({ event, onClose }) {
             <p className="text-sm text-[var(--ivory-dim)] leading-relaxed mb-6">
               Recibimos tu solicitud de reserva. Nos pondremos en contacto para confirmar tu lugar.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <a
-                className="btn-gold"
-                href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waText)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Avisar por WhatsApp
-              </a>
+            <div className="flex flex-col gap-2.5 justify-center">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 justify-center">
+                {whatsappContacts.map((wa) => (
+                  <a
+                    key={wa.waNumber}
+                    className="btn-gold !px-4 !text-[11px]"
+                    href={`https://wa.me/${wa.waNumber}?text=${encodeURIComponent(waText)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    WhatsApp {wa.display}
+                  </a>
+                ))}
+              </div>
               <button type="button" className="btn-ghost" onClick={onClose}>
                 Cerrar
               </button>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Phone, Mail } from 'lucide-react';
-import { getNosotros } from '../lib/storage';
+import { getNosotros, getWhatsappContacts } from '../lib/storage';
 
 function AnimatedBlock({ children, direction = 'left', delay = '0s', className = '' }) {
   const [inView, setInView] = useState(false);
@@ -60,7 +60,7 @@ export default function Nosotros() {
     return () => window.removeEventListener('insignia-data-change', onChange);
   }, []);
 
-  const phoneClean = (content.phone || '+54 358 429-0929').replace(/[^0-9+]/g, '');
+  const whatsappContacts = getWhatsappContacts();
 
   return (
     <main className="min-h-screen">
@@ -155,17 +155,20 @@ export default function Nosotros() {
                 Para consultas sobre obras en exhibición, tasaciones o visitas a nuestra sala de arte.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
-                <a
-                  href={`https://wa.me/${phoneClean.replace('+', '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-3 px-6 py-3.5 border border-[var(--line-soft)] hover:border-[var(--gold)] bg-[var(--ink-1)] text-[var(--ivory)] hover:text-[var(--gold-hi)] transition-all group w-full sm:w-auto justify-center"
-                >
-                  <Phone size={17} className="text-[var(--gold)] group-hover:scale-110 transition-transform" />
-                  <span className="font-serif text-base tracking-wide">{content.phone || '+54 358 429 0929'}</span>
-                  <span className="text-[var(--gold)] text-xs ml-1">↗</span>
-                </a>
+              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 sm:gap-5">
+                {whatsappContacts.map((wa) => (
+                  <a
+                    key={wa.waNumber}
+                    href={`https://wa.me/${wa.waNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-3 px-6 py-3.5 border border-[var(--line-soft)] hover:border-[var(--gold)] bg-[var(--ink-1)] text-[var(--ivory)] hover:text-[var(--gold-hi)] transition-all group w-full sm:w-auto justify-center"
+                  >
+                    <Phone size={17} className="text-[var(--gold)] group-hover:scale-110 transition-transform" />
+                    <span className="font-serif text-base tracking-wide">{wa.display}</span>
+                    <span className="text-[var(--gold)] text-xs ml-1">↗</span>
+                  </a>
+                ))}
 
                 <a
                   href={`mailto:${content.email || 'insignia.obrasdearte@gmail.com'}`}

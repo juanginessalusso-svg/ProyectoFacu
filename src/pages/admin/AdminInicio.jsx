@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Upload, X, Plus, Pencil, Trash2, User, Image as ImageIcon } from 'lucide-react';
-import { getHome, saveHome, getArtists, saveArtists, apiUploadImage } from '../../lib/storage';
+import { getHome, saveHome, getArtists, saveArtists, getLots, apiUploadImage } from '../../lib/storage';
 
 const inputCls =
   'w-full bg-[var(--ink-2)]/60 border border-[var(--line-soft)] rounded p-2 text-xs text-[var(--ivory)] focus:border-[var(--gold)] outline-none';
@@ -10,6 +10,7 @@ const cardCls = 'bg-[var(--ink-2)]/40 p-5 rounded-lg border border-[var(--line-s
 export default function AdminInicio({ onNotify }) {
   const [form, setForm] = useState(() => getHome());
   const [artists, setArtists] = useState(() => getArtists());
+  const [lots, setLots] = useState(() => getLots());
   const [editingArtistIndex, setEditingArtistIndex] = useState(null);
   const [artistForm, setArtistForm] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -19,6 +20,7 @@ export default function AdminInicio({ onNotify }) {
   // Si llegan datos del servidor y no se está editando, refrescar
   useEffect(() => {
     const onChange = () => {
+      setLots(getLots());
       if (!dirty) {
         setForm(getHome());
         setArtists(getArtists());
@@ -27,6 +29,42 @@ export default function AdminInicio({ onNotify }) {
     window.addEventListener('insignia-data-change', onChange);
     return () => window.removeEventListener('insignia-data-change', onChange);
   }, [dirty]);
+
+  const normName = (s) =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+
+  // Mapa de lotes activos en Subastas & Obras agrupados por artista
+  const lotsByArtist = React.useMemo(() => {
+    const map = new Map();
+    for (const lot of lots || []) {
+      const key = normName(lot?.artist);
+      if (!key) continue;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(lot);
+    }
+    return map;
+  }, [lots]);
+
+  // Artistas presentes en los lotes actuales que todavía no tienen ficha biográfica cargada
+  const missingCatalogArtists = React.useMemo(() => {
+    const existing = new Set((artists || []).map((a) => normName(a?.name)));
+    const missing = [];
+    const seen = new Set();
+    for (const lot of lots || []) {
+      const name = String(lot?.artist || '').trim();
+      const key = normName(name);
+      if (key && !existing.has(key) && !seen.has(key)) {
+        seen.add(key);
+        missing.push(name);
+      }
+    }
+    return missing;
+  }, [lots, artists]);
 
   const update = (patch) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -60,6 +98,7 @@ export default function AdminInicio({ onNotify }) {
       discipline: a.discipline || '',
       bio: a.bio || '',
       portrait: a.portrait || '',
+      portraitPosition: a.portraitPosition || 'center top',
       workTitle: primaryWork.title || '',
       workTechnique: primaryWork.technique || '',
       workImage: primaryWork.img || primaryWork.src || '',
@@ -68,14 +107,15 @@ export default function AdminInicio({ onNotify }) {
     setEditingArtistIndex(index);
   };
 
-  const handleOpenNewArtist = () => {
+  const handleOpenNewArtist = (prefillName = '') => {
     setArtistForm({
       id: `art-${Date.now()}`,
-      name: '',
+      name: typeof prefillName === 'string' ? prefillName : '',
       years: '',
       discipline: 'Pintura',
       bio: '',
       portrait: '',
+      portraitPosition: 'center top',
       workTitle: '',
       workTechnique: '',
       workImage: '',
@@ -96,6 +136,7 @@ export default function AdminInicio({ onNotify }) {
       discipline: artistForm.discipline.trim(),
       bio: artistForm.bio.trim(),
       portrait: artistForm.portrait,
+      portraitPosition: artistForm.portraitPosition || 'center top',
       works: [
         {
           title: artistForm.workTitle || artistForm.name,
@@ -219,17 +260,38 @@ export default function AdminInicio({ onNotify }) {
               Artista de Colección
             </h3>
             <p className="text-xs text-[var(--ivory-dim)] mt-0.5">
-              Cargá y modificá los datos biográficos, retratos y obras de los artistas de la colección ({artists.length} artistas).
+              Cargá y modificá la biografía y retrato de cada artista ({artists.length} fichas). Al actualizar lotes en «Subastas &amp; Obras», el carrusel de Inicio cruza automáticamente los artistas de la tanda vigente con su ficha y sus obras.
             </p>
           </div>
           <button
             type="button"
-            onClick={handleOpenNewArtist}
+            onClick={() => handleOpenNewArtist('')}
             className="btn-gold text-xs py-2 px-3.5 rounded flex items-center justify-center gap-1.5 self-start sm:self-auto"
           >
             <Plus size={15} /> Agregar Artista
           </button>
         </div>
+
+        {missingCatalogArtists.length > 0 && (
+          <div className="p-3 rounded bg-[#3e3e37]/90 border border-[var(--gold)]/30 space-y-2">
+            <p className="text-[11px] text-[var(--gold)] uppercase tracking-wider">
+              Artistas en la tanda actual de Subastas sin ficha biográfica todavía:
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {missingCatalogArtists.map((artistName) => (
+                <button
+                  key={artistName}
+                  type="button"
+                  onClick={() => handleOpenNewArtist(artistName)}
+                  className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Plus size={12} />
+                  <span>Crear ficha de {artistName}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div>
           <label className={labelCls}>Título de la sección en Inicio</label>
@@ -244,15 +306,16 @@ export default function AdminInicio({ onNotify }) {
         {/* Lista de Artistas */}
         <div className="space-y-3 pt-2">
           {artists.map((artist, idx) => {
-            const primaryWork = artist.works && artist.works[0] ? artist.works[0] : (artist.artwork || {});
-            const workImg = primaryWork.img || primaryWork.src;
+            const activeLots = lotsByArtist.get(normName(artist.name)) || [];
+            const previewThumbs = activeLots.slice(0, 4);
+            const extraCount = Math.max(0, activeLots.length - previewThumbs.length);
 
             return (
               <div
                 key={artist.id || idx}
                 className="p-3 bg-[var(--ink-2)]/70 border border-white/10 rounded flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   {artist.portrait ? (
                     <img
                       src={artist.portrait}
@@ -265,33 +328,49 @@ export default function AdminInicio({ onNotify }) {
                     </div>
                   )}
 
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="text-sm font-medium text-white">{artist.name}</h4>
                     <p className="text-xs text-zinc-400">
-                      {artist.years} · {artist.discipline}
+                      {[artist.years, artist.discipline].filter(Boolean).join(' · ')}
                     </p>
-                    {primaryWork.title && (
-                      <p className="text-[11px] text-[var(--gold)] mt-0.5">
-                        Obra: {primaryWork.title}
+                    {activeLots.length > 0 ? (
+                      <p className="text-[11px] text-[var(--gold)] mt-0.5 truncate">
+                        {activeLots.length} {activeLots.length === 1 ? 'obra en catálogo actual' : 'obras en catálogo actual'}:{' '}
+                        {activeLots.map((l) => l.title).filter(Boolean).slice(0, 3).join(', ')}
+                        {activeLots.length > 3 ? '…' : ''}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-zinc-400/80 mt-0.5">
+                        Sin obras en la tanda actual de Subastas (ficha guardada)
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-center">
-                  {workImg && (
-                    <img
-                      src={workImg}
-                      alt=""
-                      className="w-9 h-9 object-cover rounded border border-white/10 hidden md:block"
-                      title="Obra asociada"
-                    />
+                <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  {previewThumbs.length > 0 && (
+                    <div className="hidden md:flex items-center gap-1 mr-1">
+                      {previewThumbs.map((lot) => (
+                        <img
+                          key={lot.id || lot.title}
+                          src={lot.image}
+                          alt={lot.title}
+                          className="w-9 h-9 object-cover rounded border border-white/15"
+                          title={`${lot.lote || ''} ${lot.title}`.trim()}
+                        />
+                      ))}
+                      {extraCount > 0 && (
+                        <span className="w-7 h-9 rounded bg-white/10 border border-white/15 text-[10px] text-[var(--gold)] flex items-center justify-center">
+                          +{extraCount}
+                        </span>
+                      )}
+                    </div>
                   )}
                   <button
                     type="button"
                     onClick={() => handleOpenEditArtist(idx)}
                     className="p-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs flex items-center gap-1"
-                    title="Modificar y cargar fotos"
+                    title="Modificar datos y retrato del artista"
                   >
                     <Pencil size={13} />
                     <span>Editar</span>
@@ -460,9 +539,54 @@ export default function AdminInicio({ onNotify }) {
                 </div>
               </div>
 
-              {/* FOTO OBRA DESTACADA */}
+              {/* OBRAS SINCRONIZADAS AUTOMATICAMENTE DESDE SUBASTAS & OBRAS */}
+              {(() => {
+                const syncedLots = lotsByArtist.get(normName(artistForm.name)) || [];
+                return (
+                  <div className="pt-3 border-t border-white/10 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className={`${labelCls} !mb-0`}>
+                        Obras vinculadas del Catálogo ({syncedLots.length})
+                      </label>
+                      <span className="text-[10px] text-zinc-400">
+                        Sincronizado con Subastas &amp; Obras
+                      </span>
+                    </div>
+                    {syncedLots.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {syncedLots.map((lot) => (
+                          <div
+                            key={lot.id || lot.title}
+                            className="flex items-center gap-2.5 p-2 rounded bg-white/5 border border-white/10"
+                          >
+                            {lot.image && (
+                              <img
+                                src={lot.image}
+                                alt={lot.title}
+                                className="w-11 h-11 rounded object-cover border border-white/15 shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-xs text-white truncate">{lot.title}</p>
+                              <p className="text-[10px] text-zinc-400 truncate">
+                                {[lot.lote, lot.technique].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-zinc-400">
+                        Este artista no tiene lotes cargados en la tanda actual de «Subastas &amp; Obras». Apenas cargues lotes con su nombre, aparecerán aquí y en Inicio automáticamente.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* FOTO OBRA DE RESPALDO */}
               <div className="pt-3 border-t border-white/10 space-y-3">
-                <label className={labelCls}>Obra destacada de su autoría</label>
+                <label className={labelCls}>Obra de respaldo (opcional, solo si no hay lotes activos)</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] text-zinc-400 block mb-1">Título de la obra</label>

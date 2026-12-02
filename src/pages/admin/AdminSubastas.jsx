@@ -26,7 +26,6 @@ import {
 import {
   getLots,
   saveLots,
-  fileToDataUrl,
   getDeadline,
   saveDeadline,
   formatDeadlineText,
@@ -1362,9 +1361,13 @@ export default function AdminSubastas({ onNotify }) {
               <button
                 type="button"
                 onClick={async () => {
-                  await savePreofertaGuide(guideForm);
-                  setIsGuideModalOpen(false);
-                  if (onNotify) onNotify('Instructivo de preofertas actualizado');
+                  try {
+                    await savePreofertaGuide(guideForm);
+                    setIsGuideModalOpen(false);
+                    if (onNotify) onNotify('Instructivo de preofertas actualizado');
+                  } catch (err) {
+                    alert('No se pudo guardar el instructivo en el servidor: ' + (err.message || err));
+                  }
                 }}
                 className="btn-gold text-xs py-2 px-5 rounded font-semibold uppercase tracking-wider"
               >

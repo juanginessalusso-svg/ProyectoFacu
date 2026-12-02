@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Clock,
   ShieldCheck,
@@ -9,9 +9,7 @@ import {
   ZoomIn,
   Gavel,
   X,
-  Filter,
   Mail,
-  Send,
   Lock,
 } from 'lucide-react';
 import {
@@ -21,6 +19,7 @@ import {
   apiSubmitBid,
   apiRegisterAccreditation,
   apiCheckAccreditation,
+  syncFromServer,
 } from '../lib/storage';
 import Modal from '../components/Modal';
 import Lightbox from '../components/Lightbox';
@@ -32,9 +31,14 @@ const INSIGNIA_NOTIFICATION_EMAIL = 'insignia.obrasdearte@gmail.com';
 
 function calculateDeadlineTimeLeft(deadlineStr) {
   const now = new Date();
-  let target = deadlineStr ? new Date(deadlineStr) : null;
+  let target = null;
+  if (deadlineStr) {
+    const raw = String(deadlineStr).trim();
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+    target = new Date(hasTz ? raw : `${raw}-03:00`);
+  }
   if (!target || isNaN(target.getTime())) {
-    target = new Date(now.getFullYear(), 11, 2, 0, 0, 0); // 2 de Diciembre a las 00:00 hs por defecto
+    target = new Date(`${now.getFullYear()}-12-02T00:00-03:00`);
   }
   const diff = target.getTime() - now.getTime();
   if (diff <= 0) {
@@ -49,6 +53,7 @@ function calculateDeadlineTimeLeft(deadlineStr) {
 
 export default function Subastas() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [lots, setLots] = useState(() => getLots());
   const [deadline, setDeadline] = useState(() => getDeadline());
@@ -57,8 +62,10 @@ export default function Subastas() {
   const [activePreofferLot, setActivePreofferLot] = useState(null);
   const [preofferSubmitted, setPreofferSubmitted] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
+  const [submittingBid, setSubmittingBid] = useState(false);
+  const [bidError, setBidError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedArtist, setSelectedArtist] = useState('');
+  const [selectedArtist, setSelectedArtist] = useState(() => location.state?.artist || '');
 
   // Acreditación de usuario para acceder al catálogo de subastas (vinculada al plazo / edición de la subasta)
   const [accreditedUser, setAccreditedUser] = useState(() => {
@@ -295,6 +302,7 @@ export default function Subastas() {
 
   // Abrir modal de preoferta (el campo de puja inicia vacío o superador)
   const handleOpenPreoffer = useCallback((lot) => {
+    if (timeLeft.isClosed) return;
     if (!accreditedUser) {
       setShowGateModal(true);
       return;
@@ -302,6 +310,8 @@ export default function Subastas() {
     setActivePreofferLot(lot);
     setPreofferSubmitted(false);
     setSubmittedData(null);
+    setBidError('');
+    setSubmittingBid(false);
     setFormData({
       name: accreditedUser.name || '',
       email: accreditedUser.email || '',
@@ -309,30 +319,58 @@ export default function Subastas() {
       phone: accreditedUser.phone || '',
       bid: '',
     });
-  }, [accreditedUser]);
+  }, [accreditedUser, timeLeft.isClosed]);
 
   const handleClosePreoffer = useCallback(() => {
     setActivePreofferLot(null);
     setPreofferSubmitted(false);
     setSubmittedData(null);
+    setBidError('');
+    setSubmittingBid(false);
   }, []);
 
-  // Enviar preoferta por Correo Electrónico a Insignia
-  const handleSendPreoffer = (e) => {
+  // Enviar preoferta al backend y abrir notificación por correo
+  const handleSendPreoffer = async (e) => {
     e.preventDefault();
-    if (!activePreofferLot) return;
+    if (!activePreofferLot || submittingBid) return;
+    setBidError('');
 
-    const currentHighest = preoffersByLot[activePreofferLot.id]?.highestBid;
-    const currentThreshold = currentHighest || activePreofferLot.priceValue;
-    const BID_INCREMENT = 50; // Escalón de puja de $USD 50
+    if (calculateDeadlineTimeLeft(getDeadline()).isClosed) {
+      setBidError('El plazo oficial de preofertas ha finalizado. Ya no se reciben nuevas posturas.');
+      return;
+    }
+
+    const basePrice = Number(activePreofferLot.priceValue) || 0;
+    const currentHighest = Number(preoffersByLot[activePreofferLot.id]?.highestBid) || 0;
+    const currentThreshold = Math.max(basePrice, currentHighest);
+    const BID_INCREMENT = 50; // Escalón obligatorio de +$USD 50 (la primera puja nunca puede igualar la base)
     const minAllowedBid = currentThreshold + BID_INCREMENT;
-    const bidNum = parseFloat(formData.bid);
+    const bidNum = Number(formData.bid);
 
-    // Validación estricta: debe superar la base o última puja en al menos el escalón de $50 USD
-    if (!bidNum || bidNum < minAllowedBid) {
-      alert(
-        `El monto de la preoferta debe ser de al menos $USD ${minAllowedBid.toLocaleString()} (las posturas aumentan de a $USD 50).`
+    // Validación estricta: nunca igual o menor al precio base, y al menos +$50 USD sobre el valor vigente
+    if (!Number.isFinite(bidNum) || bidNum <= basePrice || bidNum < minAllowedBid) {
+      setBidError(
+        !currentHighest
+          ? `La primera preoferta debe superar el precio base en al menos $USD ${BID_INCREMENT} (mínimo: $USD ${minAllowedBid.toLocaleString()}). No se permiten ofertas iguales al precio base.`
+          : `El monto de la preoferta debe ser de al menos $USD ${minAllowedBid.toLocaleString()} (las posturas aumentan de a $USD ${BID_INCREMENT}).`
       );
+      return;
+    }
+
+    setSubmittingBid(true);
+    const apiRes = await apiSubmitBid({
+      lotId: activePreofferLot.id,
+      name: formData.name,
+      phone: formData.phone,
+      email: formData.email,
+      dni: formData.dni,
+      amount: bidNum,
+    });
+    setSubmittingBid(false);
+
+    if (!apiRes.success && !apiRes.isOffline) {
+      setBidError(apiRes.error || 'No se pudo registrar la preoferta. Revisá el monto e intentá nuevamente.');
+      syncFromServer();
       return;
     }
 
@@ -424,16 +462,6 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
 
     setSubmittedData(summary);
     setPreofferSubmitted(true);
-
-    // Enviar oferta al backend SQLite de forma transparente
-    apiSubmitBid({
-      lotId: activePreofferLot.id,
-      name: formData.name,
-      phone: formData.phone,
-      email: formData.email,
-      dni: formData.dni,
-      amount: bidNum,
-    }).catch((err) => console.warn('[Preoferta] Error enviando al backend:', err));
 
     // Disparar cliente de correo predeterminado dirigido al mail de Insignia
     const mailtoUrl = `mailto:${INSIGNIA_NOTIFICATION_EMAIL}?subject=${encodeURIComponent(
@@ -549,7 +577,7 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
               {/* HERRAMIENTAS DE BÚSQUEDA Y FILTRADO */}
               <div className="m3-tools">
                 <div className="relative">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64705a] pointer-events-none" />
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ivory-dim)] pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -594,7 +622,7 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
                   Catálogo Oficial de Preoferta
                 </h3>
                 <p className="text-sm text-[var(--ivory-dim)] max-w-md mx-auto leading-relaxed mb-6">
-                  Para ingresar y consultar las 23 obras disponibles, sus bases y participar en las preofertas de la colección inaugural, completá tu acreditación obligatoria.
+                  Para ingresar y consultar las {lots.length} obras disponibles, sus bases y participar en las preofertas de la colección inaugural, completá tu acreditación obligatoria.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
@@ -641,9 +669,18 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
                       <div className="m3-frame">
 
                         <div
+                          role="button"
+                          tabIndex={0}
                           className="relative flex items-center justify-center w-full h-full cursor-pointer z-[2]"
                           onClick={() => setLightboxIndex(globalIdx)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setLightboxIndex(globalIdx);
+                            }
+                          }}
                           title="Ampliar obra en alta resolución"
+                          aria-label={`Ver imagen ampliada de ${lot.title}`}
                         >
                           <img
                             src={lot.image}
@@ -710,10 +747,11 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
                         <button
                           type="button"
                           onClick={() => handleOpenPreoffer(lot)}
-                          className="m3-btn"
+                          disabled={timeLeft.isClosed}
+                          className="m3-btn disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <Gavel size={14} />
-                          <span>Hacer preoferta</span>
+                          <span>{timeLeft.isClosed ? 'Preofertas cerradas' : 'Hacer preoferta'}</span>
                         </button>
                       </div>
                     </article>
@@ -727,12 +765,13 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
 
       {/* MODAL DE PREOFERTA */}
       {activePreofferLot && (() => {
-        const currentHighest = preoffersByLot[activePreofferLot.id]?.highestBid;
-        const currentThreshold = currentHighest || activePreofferLot.priceValue;
-        const BID_INCREMENT = 50; // Escalón de puja de $USD 50
+        const basePrice = Number(activePreofferLot.priceValue) || 0;
+        const currentHighest = Number(preoffersByLot[activePreofferLot.id]?.highestBid) || 0;
+        const currentThreshold = Math.max(basePrice, currentHighest);
+        const BID_INCREMENT = 50; // Escalón obligatorio de +$USD 50 (la primera puja nunca puede igualar la base)
         const minAllowedBid = currentThreshold + BID_INCREMENT;
-        const enteredBid = parseFloat(formData.bid) || 0;
-        const isBidValid = enteredBid >= minAllowedBid;
+        const enteredBid = Number(formData.bid) || 0;
+        const isBidValid = enteredBid > basePrice && enteredBid >= minAllowedBid;
 
         return (
           <Modal
@@ -884,13 +923,22 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
                       ))}
                     </div>
 
-                    {/* ALERTA DE VALIDACIÓN SI ES MENOR AL ESCALÓN MÍNIMO */}
+                    {/* ALERTA DE VALIDACIÓN SI ES MENOR AL ESCALÓN MÍNIMO O IGUAL A LA BASE */}
                     {formData.bid && !isBidValid && (
                       <p className="mt-2 text-xs text-red-900 bg-red-100/90 p-2 border border-red-300 font-medium flex items-center gap-1.5">
                         <AlertCircle size={14} className="shrink-0 text-red-700" />
                         <span>
-                          El monto debe ser de al menos <strong>$USD {minAllowedBid.toLocaleString()}</strong> (las posturas aumentan en escalones de a $USD 50).
+                          {!currentHighest
+                            ? <>La primera preoferta no puede ser igual al precio base. Debe ser de al menos <strong>$USD {minAllowedBid.toLocaleString()}</strong> (+$USD 50 sobre la base).</>
+                            : <>El monto debe ser de al menos <strong>$USD {minAllowedBid.toLocaleString()}</strong> (las posturas aumentan en escalones de a $USD 50).</>}
                         </span>
+                      </p>
+                    )}
+
+                    {bidError && (
+                      <p className="mt-2 text-xs text-red-100 bg-red-950/90 p-2.5 border border-red-500/60 font-medium flex items-center gap-1.5">
+                        <AlertCircle size={14} className="shrink-0 text-red-400" />
+                        <span>{bidError}</span>
                       </p>
                     )}
 
@@ -977,11 +1025,11 @@ Notificación generada desde el catálogo de Subastas Insignia.`;
                     </button>
                     <button
                       type="submit"
-                      disabled={!formData.bid || !isBidValid}
+                      disabled={!formData.bid || !isBidValid || submittingBid || timeLeft.isClosed}
                       className="btn-gold !py-2.5 !px-5 text-xs gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Mail size={14} />
-                      <span>Enviar preoferta</span>
+                      <span>{submittingBid ? 'Registrando...' : 'Enviar preoferta'}</span>
                     </button>
                   </div>
                 </form>

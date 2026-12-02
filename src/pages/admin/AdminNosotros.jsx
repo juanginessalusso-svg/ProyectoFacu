@@ -206,13 +206,23 @@ export default function AdminNosotros({ onNotify }) {
       {/* BLOQUE ATENCIÓN Y CONTACTO */}
       <section className={cardCls}>
         <h3 className="text-base text-[var(--ivory)] font-medium uppercase tracking-wide">3. Datos de Contacto Directo</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Teléfono / WhatsApp</label>
+            <label className={labelCls}>Teléfono / WhatsApp 1</label>
             <input
               className={inputCls}
               value={form.phone || ''}
               onChange={(e) => update({ phone: e.target.value })}
+              placeholder="+54 358 429-0929"
+            />
+          </div>
+          <div>
+            <label className={labelCls}>Teléfono / WhatsApp 2</label>
+            <input
+              className={inputCls}
+              value={form.phone2 || ''}
+              onChange={(e) => update({ phone2: e.target.value })}
+              placeholder="+54 9 358 485-2932"
             />
           </div>
           <div>

@@ -14,6 +14,7 @@ try {
 
 const express = require('express');
 const cors = require('cors');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
@@ -23,9 +24,19 @@ require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 4800;
-const JWT_SECRET = process.env.JWT_SECRET || 'insignia_super_secret_jwt_key_2026_rio_cuarto';
-const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Insignia2026!';
-const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
+
+let JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('❌ ERROR CRÍTICO: Falta la variable de entorno JWT_SECRET en producción.');
+    process.exit(1);
+  }
+  JWT_SECRET = crypto.randomBytes(32).toString('hex');
+  console.warn('[Seguridad] JWT_SECRET no definido en .env; usando clave efímera para desarrollo.');
+}
+
+const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const CORS_ORIGIN = process.env.CORS_ORIGIN || '';
 
 // Carpetas de datos y subidas
 const DATA_DIR = path.join(__dirname, 'data');
@@ -33,8 +44,9 @@ const UPLOADS_DIR = path.join(__dirname, 'uploads');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-// Inicialización de SQLite
+// Inicialización de SQLite con modo WAL y timeout para concurrencia segura
 const db = new DatabaseSync(path.join(DATA_DIR, 'insignia.db'));
+db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
 
 // Crear tablas si no existen
 db.exec(`
@@ -102,35 +114,75 @@ try {
   db.exec('ALTER TABLE accreditations ADD COLUMN auction_deadline TEXT;');
 } catch (_) {}
 
+function getTokenVersion() {
+  const row = db.prepare('SELECT value FROM config WHERE key = ?').get('token_version');
+  return row ? String(row.value) : '1';
+}
+
 // Semilla inicial si la base de datos es nueva
 function initSeed() {
   const getPass = db.prepare('SELECT value FROM config WHERE key = ?').get('admin_password');
   if (!getPass) {
+    const initialPass = DEFAULT_ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
     console.log('[DB] Inicializando contraseña del Administrador...');
-    const hashed = bcrypt.hashSync(DEFAULT_ADMIN_PASSWORD, 10);
+    if (!DEFAULT_ADMIN_PASSWORD) {
+      console.warn(`[DB] ADMIN_PASSWORD no definida en .env. Contraseña temporal generada: ${initialPass}`);
+    }
+    const hashed = bcrypt.hashSync(initialPass, 10);
     db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run('admin_password', hashed);
   }
 
+  const tvRow = db.prepare('SELECT value FROM config WHERE key = ?').get('token_version');
+  if (!tvRow) {
+    db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run('token_version', '1');
+  }
+
+  let defaults = null;
+  const loadDefaults = () => {
+    if (!defaults) {
+      defaults = JSON.parse(fs.readFileSync(path.join(__dirname, 'defaults.json'), 'utf-8'));
+    }
+    return defaults;
+  };
+
   const lotsCount = db.prepare('SELECT COUNT(*) as count FROM lots').get().count;
   if (lotsCount === 0) {
-    console.log('[DB] Inicializando catálogo oficial con 23 lotes...');
+    console.log('[DB] Inicializando catálogo oficial...');
     try {
-      const defaults = JSON.parse(fs.readFileSync(path.join(__dirname, 'defaults.json'), 'utf-8'));
-      
+      const d = loadDefaults();
       const insertLot = db.prepare('INSERT INTO lots (id, data) VALUES (?, ?)');
-      for (const lot of defaults.lots) {
+      for (const lot of d.lots || []) {
         insertLot.run(lot.id, JSON.stringify(lot));
       }
 
-      const insertGal = db.prepare('INSERT INTO gallery (id, data) VALUES (?, ?)');
-      for (const item of defaults.gallery) {
-        insertGal.run(item.id, JSON.stringify(item));
+      const galCount = db.prepare('SELECT COUNT(*) as count FROM gallery').get().count;
+      if (galCount === 0) {
+        const insertGal = db.prepare('INSERT INTO gallery (id, data) VALUES (?, ?)');
+        for (const item of d.gallery || []) {
+          insertGal.run(item.id, JSON.stringify(item));
+        }
       }
 
-      db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('deadline', defaults.deadline);
+      db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('deadline', d.deadline);
       console.log('[DB] Catálogo oficial cargado exitosamente.');
     } catch (err) {
       console.error('[DB] Error cargando defaults.json:', err);
+    }
+  }
+
+  const eventsCount = db.prepare('SELECT COUNT(*) as count FROM events').get().count;
+  if (eventsCount === 0) {
+    try {
+      const d = loadDefaults();
+      const insertEv = db.prepare('INSERT INTO events (id, data) VALUES (?, ?)');
+      for (const ev of d.events || []) {
+        insertEv.run(String(ev.id), JSON.stringify(ev));
+      }
+      if ((d.events || []).length > 0) {
+        console.log(`[DB] ${(d.events || []).length} eventos iniciales cargados.`);
+      }
+    } catch (err) {
+      console.error('[DB] Error cargando eventos iniciales:', err);
     }
   }
 }
@@ -146,35 +198,101 @@ app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
 });
 
-// Configuración CORS
-app.use(cors({
-  origin: CORS_ORIGIN === '*' ? true : CORS_ORIGIN,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
+// Configuración CORS segura
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4800',
+  'https://subastasinsignia.com.ar',
+  'https://www.subastasinsignia.com.ar',
+];
+const configuredOrigins = CORS_ORIGIN
+  ? CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  : defaultAllowedOrigins;
 
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+if (configuredOrigins.length === 1 && configuredOrigins[0] === '*') {
+  app.use(cors({
+    origin: '*',
+    credentials: false,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }));
+} else {
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (!origin || configuredOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }));
+}
 
-// Servir archivos estáticos subidos
-app.use('/uploads', express.static(UPLOADS_DIR));
-app.use('/api/uploads', express.static(UPLOADS_DIR));
+app.use(express.json({ limit: '6mb' }));
+app.use(express.urlencoded({ extended: true, limit: '6mb' }));
 
-// Configuración de Multer para subida segura de fotos
+// Servir archivos estáticos subidos con cabeceras defensivas
+const staticUploadOptions = {
+  setHeaders: (res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  },
+};
+app.use('/uploads', express.static(UPLOADS_DIR, staticUploadOptions));
+app.use('/api/uploads', express.static(UPLOADS_DIR, staticUploadOptions));
+
+// Validación real de firma binaria (magic bytes) para imágenes subidas
+function isValidImageBuffer(buf) {
+  if (!buf || buf.length < 12) return false;
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return true;
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return true;
+  }
+  return false;
+}
+
+// Configuración de Multer para subida segura de fotos (sin SVG por prevención XSS)
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOADS_DIR),
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = `obra-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    const safeExt = /^\.(jpe?g|png|webp)$/.test(ext) ? ext : '.jpg';
+    const safeName = `obra-${Date.now()}-${Math.round(Math.random() * 1e9)}${safeExt}`;
     cb(null, safeName);
   }
 });
@@ -183,13 +301,14 @@ const upload = multer({
   storage,
   limits: { fileSize: 15 * 1024 * 1024 }, // Max 15MB
   fileFilter: (req, file, cb) => {
-    const allowed = /jpeg|jpg|png|webp|svg/;
+    const allowedExt = /^(jpeg|jpg|png|webp)$/;
+    const allowedMime = /^image\/(jpeg|jpg|png|webp)$/;
     const ext = path.extname(file.originalname).toLowerCase().replace('.', '');
-    const mime = file.mimetype.toLowerCase();
-    if (allowed.test(ext) && (mime.startsWith('image/') || mime === 'image/svg+xml')) {
+    const mime = (file.mimetype || '').toLowerCase();
+    if (allowedExt.test(ext) && allowedMime.test(mime)) {
       return cb(null, true);
     }
-    cb(new Error('Solo se permiten imágenes válidas (.jpg, .jpeg, .png, .webp, .svg)'));
+    cb(new Error('Solo se permiten imágenes válidas (.jpg, .jpeg, .png, .webp)'));
   }
 });
 
@@ -203,6 +322,9 @@ function requireAuth(req, res, next) {
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    if (String(decoded.tv || '') !== getTokenVersion()) {
+      return res.status(401).json({ error: 'Sesión expirada por cambio de contraseña' });
+    }
     req.user = decoded;
     next();
   } catch (err) {
@@ -216,6 +338,8 @@ function requireAuth(req, res, next) {
 const loginAttempts = new Map();
 const bidAttempts = new Map();
 const accreditationAttempts = new Map();
+const accreditationCheckAttempts = new Map();
+const reservationAttempts = new Map();
 
 function getClientIp(req) {
   return req.ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.connection?.remoteAddress || '127.0.0.1';
@@ -227,11 +351,10 @@ setInterval(() => {
   for (const [key, val] of loginAttempts.entries()) {
     if (val.lockUntil < now && now - val.lastAttempt > 3600000) loginAttempts.delete(key);
   }
-  for (const [key, val] of bidAttempts.entries()) {
-    if (now - val.firstAttempt > 60000) bidAttempts.delete(key);
-  }
-  for (const [key, val] of accreditationAttempts.entries()) {
-    if (now - val.firstAttempt > 60000) accreditationAttempts.delete(key);
+  for (const map of [bidAttempts, accreditationAttempts, accreditationCheckAttempts, reservationAttempts]) {
+    for (const [key, val] of map.entries()) {
+      if (now - val.firstAttempt > 60000) map.delete(key);
+    }
   }
 }, 30 * 60 * 1000);
 
@@ -283,7 +406,7 @@ app.post('/api/auth/login', (req, res) => {
 
   // Éxito: reinicia intentos y emite JWT firmado por 7 días
   loginAttempts.delete(ip);
-  const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ role: 'admin', tv: getTokenVersion() }, JWT_SECRET, { expiresIn: '7d' });
 
   res.json({
     success: true,
@@ -303,8 +426,8 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Debes proporcionar la contraseña actual y la nueva' });
   }
 
-  if (String(newPassword).trim().length < 4) {
-    return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 4 caracteres' });
+  if (String(newPassword).trim().length < 8) {
+    return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 8 caracteres' });
   }
 
   const row = db.prepare('SELECT value FROM config WHERE key = ?').get('admin_password');
@@ -313,9 +436,12 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
   }
 
   const hashedNew = bcrypt.hashSync(String(newPassword).trim(), 10);
+  const nextVersion = String((parseInt(getTokenVersion(), 10) || 1) + 1);
   db.prepare('UPDATE config SET value = ? WHERE key = ?').run(hashedNew, 'admin_password');
+  db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('token_version', nextVersion);
 
-  res.json({ success: true, message: 'Contraseña actualizada exitosamente' });
+  const newToken = jwt.sign({ role: 'admin', tv: nextVersion }, JWT_SECRET, { expiresIn: '7d' });
+  res.json({ success: true, token: newToken, message: 'Contraseña actualizada exitosamente' });
 });
 
 // -------------------------------------------------------------
@@ -390,17 +516,20 @@ app.put('/api/lots', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Formato inválido: se esperaba un array de lotes' });
   }
 
+  let inTx = false;
   try {
-    db.exec('BEGIN TRANSACTION');
+    db.exec('BEGIN IMMEDIATE');
+    inTx = true;
     db.exec('DELETE FROM lots');
     const insert = db.prepare('INSERT INTO lots (id, data) VALUES (?, ?)');
     for (const lot of lots) {
       insert.run(lot.id, JSON.stringify(lot));
     }
     db.exec('COMMIT');
+    inTx = false;
     res.json({ success: true, count: lots.length });
   } catch (err) {
-    db.exec('ROLLBACK');
+    if (inTx) try { db.exec('ROLLBACK'); } catch (_) {}
     console.error('Error guardando lotes:', err);
     res.status(500).json({ error: 'Error guardando lotes en la base de datos' });
   }
@@ -413,17 +542,20 @@ app.put('/api/events', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Formato inválido: se esperaba un array de eventos' });
   }
 
+  let inTx = false;
   try {
-    db.exec('BEGIN TRANSACTION');
+    db.exec('BEGIN IMMEDIATE');
+    inTx = true;
     db.exec('DELETE FROM events');
     const insert = db.prepare('INSERT INTO events (id, data) VALUES (?, ?)');
     for (const ev of events) {
       insert.run(String(ev.id), JSON.stringify(ev));
     }
     db.exec('COMMIT');
+    inTx = false;
     res.json({ success: true, count: events.length });
   } catch (err) {
-    db.exec('ROLLBACK');
+    if (inTx) try { db.exec('ROLLBACK'); } catch (_) {}
     console.error('Error guardando eventos:', err);
     res.status(500).json({ error: 'Error guardando eventos' });
   }
@@ -436,17 +568,20 @@ app.put('/api/gallery', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Formato inválido: se esperaba un array de fotos' });
   }
 
+  let inTx = false;
   try {
-    db.exec('BEGIN TRANSACTION');
+    db.exec('BEGIN IMMEDIATE');
+    inTx = true;
     db.exec('DELETE FROM gallery');
     const insert = db.prepare('INSERT INTO gallery (id, data) VALUES (?, ?)');
     for (const item of gallery) {
       insert.run(String(item.id), JSON.stringify(item));
     }
     db.exec('COMMIT');
+    inTx = false;
     res.json({ success: true, count: gallery.length });
   } catch (err) {
-    db.exec('ROLLBACK');
+    if (inTx) try { db.exec('ROLLBACK'); } catch (_) {}
     console.error('Error guardando galería:', err);
     res.status(500).json({ error: 'Error guardando galería' });
   }
@@ -482,10 +617,23 @@ app.put('/api/gallery-intro', requireAuth, (req, res) => {
   }
 });
 
-// Subida de archivos / imágenes (Protegido)
+// Subida de archivos / imágenes (Protegido + verificación de firma binaria)
 app.post('/api/upload', requireAuth, upload.single('image'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No se subió ningún archivo' });
+  }
+  try {
+    const fd = fs.openSync(req.file.path, 'r');
+    const header = Buffer.alloc(16);
+    fs.readSync(fd, header, 0, 16, 0);
+    fs.closeSync(fd);
+    if (!isValidImageBuffer(header)) {
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({ error: 'El archivo no es una imagen JPG, PNG o WebP válida.' });
+    }
+  } catch (err) {
+    try { fs.unlinkSync(req.file.path); } catch (_) {}
+    return res.status(400).json({ error: 'No se pudo validar el archivo subido.' });
   }
   const fileUrl = `/uploads/${req.file.filename}`;
   res.json({ success: true, url: fileUrl, filename: req.file.filename });
@@ -517,14 +665,27 @@ app.post('/api/bids', (req, res) => {
   const { lotId, name, phone, email, dni, amount } = req.body;
 
   const lotIdNum = parseInt(lotId, 10);
-  const amountNum = parseFloat(amount);
+  const amountNum = Number(amount);
 
-  if (isNaN(lotIdNum) || isNaN(amountNum) || amountNum <= 0) {
+  if (!Number.isInteger(lotIdNum) || !Number.isFinite(amountNum) || amountNum <= 0 || amountNum > 100000000) {
     return res.status(400).json({ error: 'Monto u obra inválida' });
   }
 
+  // Verificar que el plazo oficial de preofertas no haya cerrado (siempre en hora Argentina UTC-3)
+  const deadlineRow = db.prepare('SELECT value FROM config WHERE key = ?').get('deadline');
+  if (deadlineRow && deadlineRow.value) {
+    const rawDl = String(deadlineRow.value).trim();
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawDl);
+    const dlDate = new Date(hasTz ? rawDl : `${rawDl}-03:00`);
+    if (!isNaN(dlDate.getTime()) && Date.now() >= dlDate.getTime()) {
+      return res.status(400).json({
+        error: 'El plazo de preofertas ha finalizado. Ya no se reciben nuevas posturas.'
+      });
+    }
+  }
+
   // Sanitización de datos
-  const safeName = String(name || 'Anónimo').trim().slice(0, 100);
+  const safeName = String(name || '').trim().slice(0, 100);
   const safePhone = String(phone || '').trim().slice(0, 50);
   const safeEmail = String(email || '').trim().slice(0, 120);
   const safeDni = String(dni || '').trim().slice(0, 30);
@@ -539,26 +700,37 @@ app.post('/api/bids', (req, res) => {
     return res.status(400).json({ error: 'El correo electrónico ingresado no tiene un formato válido.' });
   }
 
+  let inTx = false;
   try {
+    db.exec('BEGIN IMMEDIATE');
+    inTx = true;
+
     const lotRow = db.prepare('SELECT data FROM lots WHERE id = ?').get(lotIdNum);
     if (!lotRow) {
+      db.exec('ROLLBACK');
+      inTx = false;
       return res.status(404).json({ error: 'Lote no encontrado' });
     }
 
     const lot = JSON.parse(lotRow.data);
-    // El precio vigente sale de las pujas registradas (asi un reinicio de pujas vuelve al precio base)
-    const maxBidRow = db.prepare('SELECT MAX(amount) AS maxAmount FROM bids WHERE lot_id = ?').get(lotIdNum);
-    const currentPrice = (maxBidRow && maxBidRow.maxAmount) || lot.priceValue || 0;
-    const BID_INCREMENT = 50; // Escalón de puja de a $USD 50
+    // El precio vigente sale del mayor entre precio base y las pujas registradas
+    const maxBidRow = db.prepare('SELECT MAX(amount) AS maxAmount, COUNT(*) AS cnt FROM bids WHERE lot_id = ?').get(lotIdNum);
+    const basePrice = Number(lot.priceValue) || 0;
+    const hasPreviousBids = Boolean(maxBidRow && maxBidRow.cnt > 0 && Number(maxBidRow.maxAmount) > 0);
+    const currentPrice = hasPreviousBids ? Math.max(basePrice, Number(maxBidRow.maxAmount)) : basePrice;
+    const BID_INCREMENT = 50; // Escalón obligatorio de +$USD 50 (la primera puja nunca puede igualar la base)
     const minRequired = currentPrice + BID_INCREMENT;
 
-    if (amountNum < minRequired) {
-      return res.status(400).json({
-        error: `La preoferta mínima requerida es de $USD ${minRequired.toLocaleString('es-AR')} (las posturas aumentan en escalones de $USD 50).`
-      });
+    if (amountNum <= basePrice || amountNum < minRequired) {
+      db.exec('ROLLBACK');
+      inTx = false;
+      const errMsg = !hasPreviousBids
+        ? `La primera preoferta debe superar el precio base en al menos $USD ${BID_INCREMENT} (mínimo requerido: $USD ${minRequired.toLocaleString('es-AR')}). No se permiten ofertas iguales o inferiores al precio base.`
+        : `La preoferta mínima requerida es de $USD ${minRequired.toLocaleString('es-AR')} (las posturas aumentan en escalones de $USD ${BID_INCREMENT}).`;
+      return res.status(400).json({ error: errMsg });
     }
 
-    // Registrar oferta en base de datos SQLite
+    // Registrar oferta en base de datos SQLite de forma atómica
     const createdAt = new Date().toISOString();
     db.prepare(`
       INSERT INTO bids (lot_id, name, phone, email, dni, amount, created_at)
@@ -575,8 +747,11 @@ app.post('/api/bids', (req, res) => {
 
     // Actualizar precio actual y contador de ofertas en el lote
     lot.currentPrice = amountNum;
-    lot.bidsCount = (lot.bidsCount || 0) + 1;
+    lot.bidsCount = (maxBidRow?.cnt || 0) + 1;
     db.prepare('UPDATE lots SET data = ? WHERE id = ?').run(JSON.stringify(lot), lotIdNum);
+
+    db.exec('COMMIT');
+    inTx = false;
 
     res.json({
       success: true,
@@ -588,6 +763,7 @@ app.post('/api/bids', (req, res) => {
       }
     });
   } catch (err) {
+    if (inTx) try { db.exec('ROLLBACK'); } catch (_) {}
     console.error('Error registrando oferta:', err);
     res.status(500).json({ error: 'Error interno al procesar la preoferta' });
   }
@@ -713,7 +889,6 @@ app.put('/api/preoferta-guide', requireAuth, (req, res) => {
 });
 
 // Registrar solicitud de reserva de asistencia a un evento (Público)
-const reservationAttempts = new Map();
 app.post('/api/reservations', (req, res) => {
   const ip = getClientIp(req);
   const now = Date.now();
@@ -937,8 +1112,22 @@ app.post('/api/accreditations/reset', requireAuth, (req, res) => {
   }
 });
 
-// Verificar si una acreditación sigue activa en la base de datos (Público)
+// Verificar si una acreditación sigue activa en la base de datos (Público con rate-limit)
 app.get('/api/accreditations/check', (req, res) => {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const checkInfo = accreditationCheckAttempts.get(ip) || { count: 0, firstAttempt: now };
+  if (now - checkInfo.firstAttempt > 60000) {
+    checkInfo.count = 1;
+    checkInfo.firstAttempt = now;
+  } else {
+    checkInfo.count += 1;
+    if (checkInfo.count > 30) {
+      return res.status(429).json({ error: 'Demasiadas consultas. Intentá nuevamente en un minuto.' });
+    }
+  }
+  accreditationCheckAttempts.set(ip, checkInfo);
+
   try {
     const { dni, email } = req.query;
     if (!dni && !email) {
@@ -946,14 +1135,34 @@ app.get('/api/accreditations/check', (req, res) => {
     }
     const row = db.prepare(`
       SELECT id FROM accreditations 
-      WHERE (dni = ? AND dni != '') OR (email = ? AND email != '')
+      WHERE (LOWER(TRIM(dni)) = LOWER(?) AND TRIM(dni) != '')
+         OR (LOWER(TRIM(email)) = LOWER(?) AND TRIM(email) != '')
       LIMIT 1
     `).get(String(dni || '').trim(), String(email || '').trim());
 
     res.json({ valid: Boolean(row) });
   } catch (err) {
-    res.json({ valid: true });
+    console.error('Error verificando acreditación:', err);
+    res.status(500).json({ error: 'Error al verificar acreditación' });
   }
+});
+
+// Middleware global de manejo de errores (Multer, JSON malformado, etc.)
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: 'La imagen supera el límite máximo permitido de 15 MB.' });
+    }
+    return res.status(400).json({ error: `Error al subir archivo: ${err.message}` });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'El contenido enviado supera el tamaño máximo permitido.' });
+  }
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'JSON inválido en la solicitud.' });
+  }
+  return res.status(400).json({ error: err.message || 'Error en la solicitud.' });
 });
 
 // -------------------------------------------------------------

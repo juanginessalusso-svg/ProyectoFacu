@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Clock, MapPin, ArrowRight, Images, Calendar, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { getEvents } from '../lib/storage';
 import { reduced } from '../lib/format';
 import Lightbox from '../components/Lightbox';
@@ -35,9 +35,18 @@ function EventPhotoCarousel({ event, onOpenLightbox }) {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className="group relative overflow-hidden aspect-[16/10] sm:aspect-[16/9] md:aspect-[21/9] min-h-[220px] cursor-pointer bg-[#22211c] select-none rounded border border-white/10"
       onClick={() => onOpenLightbox(event, currentIndex)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenLightbox(event, currentIndex);
+        }
+      }}
       title="Clic para ampliar en alta resolución"
+      aria-label={`Ampliar fotografías de ${event.title}`}
     >
       {/* Pista deslizable horizontal (Slide Effect) */}
       <div
@@ -59,12 +68,12 @@ function EventPhotoCarousel({ event, onOpenLightbox }) {
         ))}
       </div>
 
-      {/* Flechas laterales sutiles que aparecen solo al pasar el cursor */}
+      {/* Flechas laterales visibles en móvil y sutiles al hover en escritorio */}
       {images.length > 1 && (
         <>
           <button
             type="button"
-            className="absolute left-3 md:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 md:w-11 md:h-11 rounded-full bg-black/45 hover:bg-black/85 text-white backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-105 cursor-pointer"
+            className="absolute left-3 md:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 md:w-11 md:h-11 rounded-full bg-black/55 hover:bg-black/85 text-white backdrop-blur-md flex items-center justify-center opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-105 cursor-pointer"
             onClick={goToPrev}
             aria-label="Fotografía anterior"
           >
@@ -75,7 +84,7 @@ function EventPhotoCarousel({ event, onOpenLightbox }) {
 
           <button
             type="button"
-            className="absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 md:w-11 md:h-11 rounded-full bg-black/45 hover:bg-black/85 text-white backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-105 cursor-pointer"
+            className="absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 md:w-11 md:h-11 rounded-full bg-black/55 hover:bg-black/85 text-white backdrop-blur-md flex items-center justify-center opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-all duration-300 border border-white/20 hover:scale-105 cursor-pointer"
             onClick={goToNext}
             aria-label="Siguiente fotografía"
           >
@@ -140,7 +149,6 @@ function AnimatedCard({ children, className = '', delay = 0 }) {
 
 export default function Eventos() {
   const [events, setEvents] = useState(() => getEvents());
-  const [filter, setFilter] = useState('all'); // 'all' | 'subastas' | 'muestras'
   const [lightboxData, setLightboxData] = useState(null); // { items: [], index: 0 }
   const [reserveEvent, setReserveEvent] = useState(null);
 
@@ -163,17 +171,6 @@ export default function Eventos() {
   const upcomingEvents = useMemo(() => {
     return events.filter((e) => e.isUpcoming || e.status === 'Próximo');
   }, [events]);
-
-  // Eventos pasados filtrados por categoría
-  const filteredPastEvents = useMemo(() => {
-    if (filter === 'subastas') {
-      return pastEvents.filter((e) => (e.category || '').toLowerCase().includes('subasta'));
-    }
-    if (filter === 'muestras') {
-      return pastEvents.filter((e) => !(e.category || '').toLowerCase().includes('subasta'));
-    }
-    return pastEvents;
-  }, [pastEvents, filter]);
 
   // Abrir Lightbox para un evento específico en un índice determinado
   const handleOpenLightbox = (event, photoIndex = 0) => {
@@ -305,7 +302,7 @@ export default function Eventos() {
 
             {/* Listado de Eventos Realizados */}
             <div className="grid gap-12 mt-8">
-              {filteredPastEvents.map((ev, eventIdx) => {
+              {pastEvents.map((ev, eventIdx) => {
                 return (
                   <AnimatedCard
                     key={ev.id || eventIdx}

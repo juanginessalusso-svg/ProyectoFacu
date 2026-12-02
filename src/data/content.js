@@ -219,6 +219,29 @@ export const ARTISTS = [
     },
   },
   {
+    id: 'suardi',
+    name: 'María Suardi',
+    years: '1937 · Contemporánea',
+    discipline: 'Grabado, serigrafía y pintura geométrica',
+    bio: 'Nacida en Rosario en 1937, se perfeccionó en Buenos Aires junto a Miguel Ángel Vidal y Ary Brizzi, y obtuvo becas del Fondo Nacional de las Artes, el Consejo Británico (Slade School of Fine Art, Londres) y el Gobierno Italiano (Urbino). Referente de la serigrafía y el lenguaje geométrico en Argentina, fue distinguida con premios nacionales e internacionales y declarada Artista Distinguida de Rosario.',
+    portrait: '/img/artista-suardi.jpg',
+    portraitPosition: 'center 18%',
+    works: [
+      {
+        title: 'S/T',
+        technique: 'Serigrafía (Edición 72/230, geometría abstracta sobre papel texturado)',
+        img: '/img/subastas/lote-13.jpg?v=2',
+        src: '/img/subastas/lote-13.jpg?v=2',
+        desc: 'Composición geométrica abstracta en serigrafía sobre papel texturado (20 × 20 cm), edición 72/230.',
+      },
+    ],
+    artwork: {
+      src: '/img/subastas/lote-13.jpg?v=2',
+      title: 'S/T (Serigrafía)',
+      desc: 'Composición geométrica abstracta en serigrafía sobre papel texturado (20 × 20 cm), edición 72/230.',
+    },
+  },
+  {
     id: 'fernandez',
     name: 'Ricardo Fernández',
     years: 'Contemporáneo',

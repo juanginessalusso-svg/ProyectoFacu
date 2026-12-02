@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { getHome } from '../lib/storage';
+import { getHome, getWhatsappContacts } from '../lib/storage';
 import { X, ArrowRight, MessageCircle } from 'lucide-react';
 
 export default function Services() {
   const [home, setHome] = useState(() => getHome());
   const [activeService, setActiveService] = useState(null);
+  const [whatsappContacts, setWhatsappContacts] = useState(() => getWhatsappContacts());
 
   useEffect(() => {
-    const onChange = () => setHome(getHome());
+    const onChange = () => {
+      setHome(getHome());
+      setWhatsappContacts(getWhatsappContacts());
+    };
     window.addEventListener('insignia-data-change', onChange);
     return () => window.removeEventListener('insignia-data-change', onChange);
   }, []);
@@ -38,9 +42,9 @@ export default function Services() {
           </div>
 
           <div className="m2-grid">
-            {home.services.map((svc) => (
+            {home.services.map((svc, idx) => (
               <article
-                key={svc.title}
+                key={`${svc.title}-${idx}`}
                 className="m2-panel group cursor-pointer transition-all duration-300 hover:scale-[1.01]"
                 role="button"
                 tabIndex={0}
@@ -116,27 +120,34 @@ export default function Services() {
               {activeService.text}
             </p>
 
-            {/* Botón WhatsApp */}
-            <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-              <a
-                href={`https://wa.me/543584290929?text=Hola%20Insignia%20Casa%20de%20Arte,%20quisiera%20recibir%20informaci%C3%B3n%20sobre%20el%20servicio%20de%20${encodeURIComponent(
-                  activeService.title
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-gold inline-flex items-center gap-2 px-6 py-3 rounded text-xs font-semibold uppercase tracking-wider"
-              >
-                <MessageCircle size={16} />
-                <span>Consultar por este servicio</span>
-              </a>
+            {/* Botones WhatsApp (ambas líneas oficiales) */}
+            <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {whatsappContacts.map((wa) => (
+                  <a
+                    key={wa.waNumber}
+                    href={`https://wa.me/${wa.waNumber}?text=Hola%20Insignia%20Casa%20de%20Arte,%20quisiera%20recibir%20informaci%C3%B3n%20sobre%20el%20servicio%20de%20${encodeURIComponent(
+                      activeService.title
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-gold inline-flex items-center gap-2 px-4 py-2.5 rounded text-xs font-semibold uppercase tracking-wider"
+                  >
+                    <MessageCircle size={15} />
+                    <span>WhatsApp {wa.display}</span>
+                  </a>
+                ))}
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveService(null)}
-                className="text-xs uppercase tracking-wider text-zinc-400 hover:text-white px-4 py-2"
-              >
-                Cerrar
-              </button>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setActiveService(null)}
+                  className="text-xs uppercase tracking-wider text-zinc-400 hover:text-white px-4 py-2"
+                >
+                  Cerrar
+                </button>
+              </div>
             </div>
           </div>
         </div>

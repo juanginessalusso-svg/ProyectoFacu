@@ -51,7 +51,7 @@ function GalleryRowItem({ photo, index, onOpen }) {
         )}
       >
         {photo.cap && (
-          <h3 className="font-serif text-2xl sm:text-3xl md:text-[32px] text-[var(--ivory)] font-medium leading-tight mb-4 tracking-wide">
+          <h3 className="font-serif text-2xl sm:text-3xl md:text-[32px] text-[var(--ivory)] font-medium leading-tight mb-4 tracking-wide uppercase">
             {photo.cap}
           </h3>
         )}
@@ -95,19 +95,28 @@ function GalleryRowItem({ photo, index, onOpen }) {
         )}
       >
         {photo.cap && (
-          <h3 className="font-serif text-xl sm:text-2xl md:text-[28px] text-[var(--ivory)] font-medium leading-tight mb-3.5 tracking-wide">
+          <h3 className="font-serif text-xl sm:text-2xl md:text-[28px] text-[var(--ivory)] font-medium leading-tight mb-3.5 tracking-wide uppercase">
             {photo.cap}
           </h3>
         )}
 
         <div
+          role="button"
+          tabIndex={0}
           className={cx(
             'm3g-fig cursor-pointer rounded-lg overflow-hidden border border-[var(--line-soft)] shadow-xl relative',
             figAnimClass
           )}
           style={{ '--a': ratio }}
           onClick={onOpen}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpen();
+            }
+          }}
           title="Ampliar fotografía en pantalla completa"
+          aria-label={`Ampliar fotografía: ${photo.cap || 'Galería Insignia'}`}
         >
           <img
             src={photo.src}
@@ -182,9 +191,18 @@ export default function Gallery() {
               {/* FOTOGRAFÍA OPCIONAL DEBAJO DEL TÍTULO */}
               {intro.image && (
                 <div
+                  role="button"
+                  tabIndex={0}
                   className="m3g-fig rounded-lg overflow-hidden border border-[var(--line-soft)] shadow-2xl relative aspect-[16/10] group cursor-pointer"
                   onClick={() => setLb('intro')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setLb('intro');
+                    }
+                  }}
                   title="Ampliar fotografía de cabecera"
+                  aria-label="Ampliar fotografía de cabecera de Galería"
                 >
                   <img
                     src={intro.image}

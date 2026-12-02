@@ -9,7 +9,7 @@ import {
   Phone,
   Check,
 } from 'lucide-react';
-import { getDeadline, formatDeadlineText, getPreofertaGuide } from '../lib/storage';
+import { getDeadline, formatDeadlineText, getPreofertaGuide, getWhatsappContacts } from '../lib/storage';
 
 const BASE_STEPPER_STEPS = [
   {
@@ -36,9 +36,9 @@ const BASE_STEPPER_STEPS = [
   },
   {
     label: 'Monto',
-    title: 'Ofertá un monto mayor a la base',
+    title: 'Ofertá un monto superior a la base',
     description:
-      'Ingresá un monto igual o superior al precio base o a la última preoferta, y quedás como titular.',
+      'Ingresá un monto que supere el precio base o la última preoferta en al menos $USD 50 (no se permiten ofertas iguales al precio base), y quedás como titular.',
     icon: TrendingUp,
   },
   {
@@ -57,24 +57,25 @@ const BASE_STEPPER_STEPS = [
     label: 'Comprobante',
     title: 'Enviá el comprobante',
     description:
-      'Una vez transferida la seña, mandá el comprobante por WhatsApp a la línea oficial con estos datos:',
+      'Una vez transferida la seña, mandá el comprobante por WhatsApp a cualquiera de nuestras líneas oficiales con estos datos:',
     icon: FileCheck,
     tags: ['Nombre de la obra', 'Autor', 'Lote'],
   },
 ];
 
-const WHATSAPP_URL =
-  'https://wa.me/543584290929?text=Hola%20Insignia%20Subastas,%20env%C3%ADo%20el%20comprobante%20de%20mi%20preoferta:';
+const WHATSAPP_MSG = 'Hola Insignia Subastas, envío el comprobante de mi preoferta:';
 
 export default function PreofertaStepper() {
   const [currentStep, setCurrentStep] = useState(0);
   const [deadlineText, setDeadlineText] = useState(() => formatDeadlineText(getDeadline()));
   const [guide, setGuide] = useState(() => getPreofertaGuide());
+  const [whatsappContacts, setWhatsappContacts] = useState(() => getWhatsappContacts());
 
   useEffect(() => {
     const handleDataChange = () => {
       setDeadlineText(formatDeadlineText(getDeadline()));
       setGuide(getPreofertaGuide());
+      setWhatsappContacts(getWhatsappContacts());
     };
     window.addEventListener('insignia-data-change', handleDataChange);
     return () => window.removeEventListener('insignia-data-change', handleDataChange);
@@ -267,16 +268,20 @@ export default function PreofertaStepper() {
               Siguiente paso →
             </button>
           ) : (
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-3 h-14 px-6 sm:px-8 bg-[#252520] hover:bg-[#151512] text-[#efece0] text-sm font-semibold tracking-[0.16em] uppercase transition-colors"
-              style={{ animation: 'dcPulse 2s ease-out infinite' }}
-            >
-              <Phone size={18} strokeWidth={1.8} />
-              <span>WhatsApp: +54 358 429 0929 →</span>
-            </a>
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+              {whatsappContacts.map((wa) => (
+                <a
+                  key={wa.waNumber}
+                  href={`https://wa.me/${wa.waNumber}?text=${encodeURIComponent(WHATSAPP_MSG)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2.5 h-14 px-5 sm:px-6 bg-[#252520] hover:bg-[#151512] text-[#efece0] text-xs sm:text-sm font-semibold tracking-[0.14em] uppercase transition-colors"
+                >
+                  <Phone size={16} strokeWidth={1.8} />
+                  <span>WhatsApp: {wa.display} →</span>
+                </a>
+              ))}
+            </div>
           )}
         </div>
       </div>

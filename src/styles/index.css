@@ -28,35 +28,7 @@
   --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
 }
 
-/* =====================================================================
-   TIPOGRAFÍAS DE MARCA: SUBASTAS INSIGNIA
-   - Subastas: Copperplate Gothic 29 BC (normal)
-   - Insignia: Donau (normal)
-   ===================================================================== */
-@font-face {
-  font-family: 'Copperplate Gothic 29 BC';
-  src: local('Copperplate Gothic 29 BC'),
-       local('Copperplate Gothic Bold'),
-       local('Copperplate Gothic Light'),
-       local('Copperplate Gothic'),
-       local('Copperplate'),
-       url('/fonts/CopperplateGothic29BC.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Donau';
-  src: local('Donau'),
-       local('Donau Neue'),
-       local('Donau Uppercase Neue'),
-       local('Donau Alte'),
-       local('Donau-Regular');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* Tipografía principal del sitio: Montserrat (cargada desde Google Fonts en index.html) */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--ink); color: var(--ivory); font-family: var(--sans); scroll-behavior: smooth; }
@@ -151,23 +123,42 @@ textarea::placeholder {
 .kb-b { animation: kbB 24s ease-in-out infinite alternate; }
 @keyframes kbA { from { transform: scale(1); } to { transform: scale(1.04) translate(-0.5%, -0.5%); } }
 @keyframes kbB { from { transform: scale(1.04) translate(-0.5%, 0); } to { transform: scale(1); } }
+.hero-shade { position: absolute; inset: 0; z-index: 3; background: linear-gradient(180deg, rgba(8, 7, 6, 0.25) 0%, rgba(8, 7, 6, 0.1) 35%, rgba(8, 7, 6, 0.65) 75%, var(--ink) 100%); pointer-events: none; }
+.hero-inner { position: relative; z-index: 7; width: 100%; max-width: 1240px; padding-bottom: clamp(32px, 6vw, 64px); }
+.hero-title { font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 5.2vw, 4.4rem); line-height: 1.04; letter-spacing: -0.015em; margin: 0; max-width: 600px; color: #ffffff; text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95), 0 2px 10px rgba(0, 0, 0, 0.95); text-wrap: balance; }
+.hero-title em { font-style: italic; font-weight: 400; color: #e2d7c0; text-shadow: 0 0 36px rgba(226, 215, 192, 0.35), 0 4px 28px rgba(0, 0, 0, 0.95); }
 @media (max-width: 768px) {
   .hero {
-    min-height: clamp(440px, 72dvh, 620px);
-    margin-top: 68px;
-    padding-top: 20px;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    margin-top: 76px;
+    padding-top: 0;
+    justify-content: flex-end;
+    background: #000;
   }
   .hero-slide img {
-    object-position: center 25%;
+    object-fit: cover;
+    object-position: center center;
+  }
+  .hero-shade {
+    background: linear-gradient(180deg, rgba(8, 7, 6, 0.12) 0%, rgba(8, 7, 6, 0.04) 38%, rgba(8, 7, 6, 0.58) 78%, var(--bg) 100%);
+  }
+  .hero .vignette {
+    box-shadow: inset 0 0 55px 8px rgba(0, 0, 0, 0.45);
+  }
+  .hero-inner {
+    padding-bottom: 14px;
+  }
+  .hero-title {
+    font-size: clamp(1.25rem, 5.2vw, 1.75rem);
+    line-height: 1.08;
+    max-width: 16ch;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 1px 6px rgba(0, 0, 0, 0.9);
   }
   .kb-a, .kb-b {
     animation: none;
   }
 }
-.hero-shade { position: absolute; inset: 0; z-index: 3; background: linear-gradient(180deg, rgba(8, 7, 6, 0.25) 0%, rgba(8, 7, 6, 0.1) 35%, rgba(8, 7, 6, 0.65) 75%, var(--ink) 100%); pointer-events: none; }
-.hero-inner { position: relative; z-index: 7; width: 100%; max-width: 1240px; padding-bottom: clamp(32px, 6vw, 64px); }
-.hero-title { font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 5.2vw, 4.4rem); line-height: 1.04; letter-spacing: -0.015em; margin: 0; max-width: 600px; color: #ffffff; text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95), 0 2px 10px rgba(0, 0, 0, 0.95); text-wrap: balance; }
-.hero-title em { font-style: italic; font-weight: 400; color: #e2d7c0; text-shadow: 0 0 36px rgba(226, 215, 192, 0.35), 0 4px 28px rgba(0, 0, 0, 0.95); }
 .rise { opacity: 0; animation: rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); letter-spacing: 0.04em; } to { opacity: 1; transform: none; } }
 
@@ -875,6 +866,19 @@ textarea::placeholder {
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 3%, black 97%, transparent 100%);
 }
 
+@media (max-width: 768px) {
+  .artistas {
+    padding: 36px clamp(18px, 4vw, 44px) 64px;
+  }
+  .artistas__title {
+    margin-top: 0;
+    font-size: clamp(28px, 7.5vw, 38px);
+  }
+  .art-marquee-container {
+    margin-top: 26px;
+  }
+}
+
 .art-marquee-track {
   display: flex;
   gap: 24px;
@@ -886,6 +890,14 @@ textarea::placeholder {
 /* Se detiene suavemente cuando el usuario apoya el mouse en cualquier artista */
 .art-marquee-track:hover {
   animation-play-state: paused;
+}
+
+/* Cuando hay pocos artistas, se muestran centrados sin duplicar ni animar */
+.art-marquee-track--static {
+  animation: none;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 @keyframes artMarqueeScroll {
@@ -978,6 +990,14 @@ textarea::placeholder {
   word-break: normal;
   text-wrap: balance;
 }
+.art-box__count {
+  margin-top: 8px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(216, 210, 191, 0.72);
+  display: block;
+}
 
 /* Estado 2 (Hover): Ficha catálogo clara con obra y texto vertical */
 .art-box__back {
@@ -1050,6 +1070,14 @@ textarea::placeholder {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.art-box__preview-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b675c;
 }
 
 /* Leyenda debajo de la tarjeta */
@@ -1147,6 +1175,13 @@ textarea::placeholder {
 .art-modal-body {
   display: grid;
   grid-template-columns: 45% 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+.art-modal-body--works {
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
   flex: 1;
@@ -1265,6 +1300,58 @@ textarea::placeholder {
   background: rgba(20, 19, 16, 0.95);
   border-color: var(--cream);
   color: #ffffff;
+}
+.art-modal-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.art-modal-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  background: rgba(20, 19, 16, 0.45);
+  border: 1px solid rgba(236, 230, 212, 0.14);
+  border-radius: 2px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease;
+  min-width: 0;
+}
+.art-modal-thumb:hover {
+  border-color: rgba(236, 230, 212, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+}
+.art-modal-thumb.is-active {
+  border-color: var(--gold);
+  background: rgba(226, 215, 192, 0.12);
+  box-shadow: 0 0 0 1px rgba(226, 215, 192, 0.45);
+}
+.art-modal-thumb__img-wrap {
+  width: 100%;
+  height: 54px;
+  background: #25241e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px;
+}
+.art-modal-thumb__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.art-modal-thumb__title {
+  display: block;
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .art-modal-work-details {
   display: flex;
@@ -1397,5 +1484,5 @@ b, strong, em, i, h1, h2, h3, h4, h5, h6, th, label, button, legend {
   margin: 0 auto;
 }
 
-/* Áreas Insignia: tarjetas informativas (sin enlace, sin numeración) */
-.m2-panel { justify-content: flex-end; cursor: default; }
+/* Áreas Insignia: tarjetas informativas clickeables que abren detalle */
+.m2-panel { justify-content: flex-end; cursor: pointer; }

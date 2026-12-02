@@ -12,7 +12,6 @@ import {
 import {
   getGalleryPhotos,
   saveGalleryPhotos,
-  fileToDataUrl,
   apiUploadImage,
   getGalleryIntro,
   saveGalleryIntro

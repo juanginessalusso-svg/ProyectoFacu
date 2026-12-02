@@ -20,7 +20,7 @@ export default function Nav() {
   const navItems = [
     { label: 'INICIO', path: '/' },
     { label: 'CATÁLOGO', path: '/preoferta' },
-    { label: 'AGENDA', path: '/eventos' },
+    { label: 'EVENTOS', path: '/eventos' },
     { label: 'GALERÍA', path: '/galeria' },
     { label: 'NOSOTROS', path: '/nosotros' },
   ];
