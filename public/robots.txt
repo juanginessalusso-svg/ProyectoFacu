@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://subastasinsignia.com.ar/sitemap.xml
+Sitemap: https://subastasinsignia.mycloud.uno/sitemap.xml

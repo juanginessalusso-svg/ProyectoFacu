@@ -4,6 +4,7 @@ import { getEvents } from '../lib/storage';
 import { reduced } from '../lib/format';
 import Lightbox from '../components/Lightbox';
 import ReservationModal from '../components/ReservationModal';
+import usePageMeta from '../lib/usePageMeta';
 
 function EventPhotoCarousel({ event, onOpenLightbox }) {
   const images = useMemo(() => {
@@ -148,13 +149,16 @@ function AnimatedCard({ children, className = '', delay = 0 }) {
 }
 
 export default function Eventos() {
+  usePageMeta(
+    'Eventos & Exposiciones · Memoria Fotográfica & Próximas Fechas | Subastas Insignia',
+    'Agenda de próximas subastas presenciales, muestras e inauguraciones de Galería Insignia en Alberdi 355, Río Cuarto, Córdoba.',
+    '/eventos'
+  );
   const [events, setEvents] = useState(() => getEvents());
   const [lightboxData, setLightboxData] = useState(null); // { items: [], index: 0 }
   const [reserveEvent, setReserveEvent] = useState(null);
 
   useEffect(() => {
-    document.title = 'Eventos & Exposiciones · Memoria Fotográfica & Próximas Fechas | Subastas Insignia';
-
     const handleDataChange = () => {
       setEvents(getEvents());
     };

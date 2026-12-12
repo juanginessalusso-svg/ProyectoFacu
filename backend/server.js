@@ -211,8 +211,7 @@ const defaultAllowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4800',
-  'https://subastasinsignia.com.ar',
-  'https://www.subastasinsignia.com.ar',
+  'https://subastasinsignia.mycloud.uno',
 ];
 const configuredOrigins = CORS_ORIGIN
   ? CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
