@@ -24,6 +24,7 @@ import {
 import Modal from '../components/Modal';
 import Lightbox from '../components/Lightbox';
 import PreofertaStepper from '../components/PreofertaStepper';
+import usePageMeta from '../lib/usePageMeta';
 
 // Correo receptor provisional de Insignia para notificaciones de preofertas
 // (Se actualizará con la dirección de correo definitiva)
@@ -52,6 +53,11 @@ function calculateDeadlineTimeLeft(deadlineStr) {
 }
 
 export default function Subastas() {
+  usePageMeta(
+    'Preoferta · Catálogo Inaugural · Subastas Insignia',
+    'Catálogo oficial de preoferta de Subastas Insignia. Consultá lotes disponibles, técnicas, medidas y postulá tu oferta antes del remate presencial en Río Cuarto.',
+    '/preoferta'
+  );
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -156,8 +162,6 @@ export default function Subastas() {
   });
 
   useEffect(() => {
-    document.title = 'Preoferta · Catálogo Inaugural · Subastas Insignia';
-
     const handleDataChange = () => {
       setLots(getLots());
       const currentDl = getDeadline();

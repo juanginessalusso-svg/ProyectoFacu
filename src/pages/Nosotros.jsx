@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Phone, Mail } from 'lucide-react';
 import { getNosotros, getWhatsappContacts } from '../lib/storage';
+import usePageMeta from '../lib/usePageMeta';
 
 function AnimatedBlock({ children, direction = 'left', delay = '0s', className = '' }) {
   const [inView, setInView] = useState(false);
@@ -51,10 +52,14 @@ function AnimatedBlock({ children, direction = 'left', delay = '0s', className =
 }
 
 export default function Nosotros() {
+  usePageMeta(
+    'Sobre Nosotros · Misión, Visión & Patrimonio | Subastas Insignia',
+    'Conocé la misión, visión y vías de contacto directo de Subastas Insignia · Casa de Arte en Río Cuarto, Córdoba.',
+    '/nosotros'
+  );
   const [content, setContent] = useState(() => getNosotros());
 
   useEffect(() => {
-    document.title = 'Sobre Nosotros · Misión, Visión & Patrimonio | Subastas Insignia';
     const onChange = () => setContent(getNosotros());
     window.addEventListener('insignia-data-change', onChange);
     return () => window.removeEventListener('insignia-data-change', onChange);
