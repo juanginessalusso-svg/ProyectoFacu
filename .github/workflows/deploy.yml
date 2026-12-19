@@ -1,0 +1,90 @@
+name: Deploy Subastas Insignia
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-insignia
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies and build frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Sync frontend dist/ to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          rsync -rlptzv --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r --omit-dir-times --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${VPS_PORT} -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            dist/ "${VPS_USER}@${VPS_HOST}:/var/www/insigniasubastas.mycloud.uno/"
+
+      - name: Sync backend files to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          rsync -rlptzv --chmod=Du=rwx,Dg=rx,Do=,Fu=rw,Fg=r,Fo= --omit-dir-times --delete \
+            --exclude='data/' \
+            --exclude='uploads/' \
+            --exclude='.env' \
+            --exclude='node_modules/' \
+            --exclude='*.bak*' \
+            --exclude='*.db*' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${VPS_PORT} -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            backend/ "${VPS_USER}@${VPS_HOST}:/home/tomas/sites/insignia-backend/"
+
+      - name: Rebuild and restart backend Docker container
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${VPS_PORT}" \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "${VPS_USER}@${VPS_HOST}" \
+            "sudo -n /usr/local/sbin/deploy-insignia-rebuild"
+
+      - name: Verify live site and API respond
+        run: |
+          front_code=$(curl -sS -o /dev/null -w "%{http_code}" https://subastasinsignia.mycloud.uno/)
+          api_code=$(curl -sS -o /dev/null -w "%{http_code}" https://subastasinsignia.mycloud.uno/api/health)
+          echo "Frontend HTTPS status: $front_code"
+          echo "API health HTTPS status: $api_code"
+          test "$front_code" -eq 200
+          test "$api_code" -eq 200
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
