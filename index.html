@@ -42,12 +42,11 @@
     />
     <meta name="twitter:image" content="https://subastasinsignia.mycloud.uno/img/sala-exhibicion.jpg" />
 
-    <!-- Favicon SVG con monograma "I" -->
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%235A5A50'/%3E%3Crect width='60' height='60' x='2' y='2' rx='10' fill='none' stroke='%238a8a7c' stroke-width='1.5' stroke-opacity='0.5'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='Georgia, serif' font-size='38' font-style='italic' fill='%23f5f4ee'%3EI%3C/text%3E%3C/svg%3E"
-    />
+    <!-- Favicon: isotipo "S" del logo, cuadrado -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -56,6 +55,19 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300&display=swap"
     />
+
+    <!-- Datos estructurados JSON-LD: nombre del sitio para Google -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://subastasinsignia.mycloud.uno/#website",
+        "name": "Subastas Insignia",
+        "alternateName": ["Insignia Casa de Arte", "Subastas Insignia Río Cuarto"],
+        "url": "https://subastasinsignia.mycloud.uno/",
+        "inLanguage": "es-AR"
+      }
+    </script>
 
     <!-- Datos estructurados JSON-LD (Schema.org / ArtGallery & LocalBusiness) -->
     <script type="application/ld+json">
