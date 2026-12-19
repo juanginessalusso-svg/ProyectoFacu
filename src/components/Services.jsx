@@ -82,7 +82,7 @@ export default function Services() {
           }}
         >
           <div
-            className="art-modal-dialog !max-w-2xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)]"
+            className="art-modal-dialog !max-w-2xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)] !overflow-y-auto"
             role="dialog"
             aria-modal="true"
           >

@@ -454,8 +454,8 @@ export default function AdminInicio({ onNotify }) {
       {/* MODAL PARA MODIFICAR Y CARGAR FOTOS DE ARTISTA */}
       {artistForm && (
         <div className="art-modal-overlay" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setArtistForm(null); }}>
-          <div className="art-modal-dialog !max-w-2xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)] max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-5">
+          <div className="art-modal-dialog !max-w-2xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)] !max-h-[90vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-5 shrink-0">
               <h3 className="font-serif text-xl text-white uppercase tracking-wide">
                 {editingArtistIndex === 'new' ? 'Agregar Artista de Colección' : `Modificar: ${artistForm.name}`}
               </h3>
@@ -464,7 +464,7 @@ export default function AdminInicio({ onNotify }) {
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 flex-1 min-h-0 overflow-y-auto pr-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Nombre completo *</label>
@@ -638,7 +638,7 @@ export default function AdminInicio({ onNotify }) {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-6 mt-6 border-t border-white/10">
+            <div className="flex items-center justify-end gap-3 pt-5 mt-5 border-t border-white/10 shrink-0">
               <button type="button" onClick={() => setArtistForm(null)} className="px-4 py-2 text-xs text-zinc-400 hover:text-white">
                 Cancelar
               </button>

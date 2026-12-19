@@ -1269,11 +1269,11 @@ export default function AdminSubastas({ onNotify }) {
           }}
         >
           <div
-            className="art-modal-dialog !max-w-3xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)] max-h-[90vh] overflow-y-auto"
+            className="art-modal-dialog !max-w-3xl bg-[#1c1c18] border border-white/20 p-6 md:p-8 rounded-xl shadow-2xl relative text-[var(--ivory)] !max-h-[90vh]"
             role="dialog"
             aria-modal="true"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-5">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-5 shrink-0">
               <h3 className="font-serif text-xl text-white uppercase tracking-wide">
                 Modificar Instructivo de Preofertas
               </h3>
@@ -1286,7 +1286,7 @@ export default function AdminSubastas({ onNotify }) {
               </button>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-5 flex-1 min-h-0 overflow-y-auto pr-1">
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-[var(--gold)] mb-1 font-semibold">
                   Título de la sección
@@ -1350,7 +1350,7 @@ export default function AdminSubastas({ onNotify }) {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-5 mt-6 border-t border-white/10">
+            <div className="flex items-center justify-end gap-3 pt-5 mt-5 border-t border-white/10 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsGuideModalOpen(false)}
